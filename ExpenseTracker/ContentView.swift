@@ -1,0 +1,131 @@
+import SwiftUI
+import SwiftData
+import Charts
+
+struct ContentView: View {
+    @Environment(\.modelContext) private var modelContext
+    @Query(sort: \Expense.date) private var expenses: [Expense]
+    
+    @State private var isShowingItemSheet = false
+    @State private var expenseToEdit: Expense?
+    
+    @State private var selectedYear: Int? = nil
+    let monthLabels = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    
+    var body: some View {
+        NavigationStack {
+            VStack {
+                if !expenses.isEmpty {
+                    YearFilterChip(expenses: expenses, selectedYear: $selectedYear)
+                    
+                    if let selectedYear = selectedYear {
+                        let maxExpense = maxTotalExpense(for: selectedYear)
+                        let totalExpenseForYear = totalExpense(for: selectedYear)
+                        
+                        Text("Total Expense for \(String(selectedYear)): \(totalExpenseForYear, specifier: "%.2f") €")
+                            .font(.headline)
+                            .padding(.top, 10)
+                        
+                        Chart {
+                            ForEach(1...12, id: \.self) { month in
+                                let totalExpense = totalExpense(for: month, in: selectedYear)
+                                let opacity = max(0.3, min(totalExpense / maxExpense, 0.7))
+                                
+                                BarMark (
+                                    x: .value("Month", monthLabels[month - 1]),
+                                    y: .value("Expense", totalExpense)
+                                )
+                                .foregroundStyle(Color.blue.opacity(opacity))
+                            }
+                        }
+                        .padding([.leading, .trailing, .bottom], 8)
+                        .frame(height: 200)
+                        .chartXAxis {
+                            AxisMarks(values: monthLabels) { value in
+                                AxisGridLine()
+                                AxisTick()
+                                AxisValueLabel {
+                                    if let month = value.as(String.self) {
+                                        Text("\(month)")
+                                    }
+                                }
+                            }
+                        }
+                        
+                    } else {
+                        let years = Set(expenses.map { Calendar.current.component(.year, from: $0.date) }).sorted()
+                        
+                        Chart {
+                            ForEach(years, id: \.self) { year in
+                                let totalExpense = totalExpense(for: year)
+                                
+                                BarMark (
+                                    x: .value("Year", String(year)),
+                                    y: .value("Total Expense", totalExpense)
+                                )
+                                .foregroundStyle(Color.blue.opacity(0.7))
+                                .annotation(position: .top) {
+                                    Text("\(totalExpense, specifier: "%.2f") €")
+                                        .font(.caption)
+                                }
+                            }
+                        }
+                        .padding([.leading, .trailing, .bottom], 8)
+                        .frame(height: 200)
+                        .chartXAxis {
+                            AxisMarks(preset: .aligned) { value in
+                                AxisGridLine()
+                                AxisTick()
+                                AxisValueLabel {
+                                    if let yearString = value.as(String.self) {
+                                        Text(yearString)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                
+                ExpenseList(expenses: filteredExpenses())
+            }
+        }
+    }
+    
+    private func filteredExpenses() -> [Expense] {
+        if let selectedYear = selectedYear {
+            return expenses.filter { Calendar.current.component(.year, from: $0.date) == selectedYear }
+        } else {
+            return expenses
+        }
+    }
+    
+    private func totalExpense(for month: Int, in year: Int?) -> Double {
+        expenses
+            .filter { expense in
+                let expenseDate = expense.date
+                let expenseMonth = Calendar.current.component(.month, from: expenseDate)
+                let expenseYear = Calendar.current.component(.year, from: expenseDate)
+                return expenseMonth == month && (year == nil || expenseYear == year)
+            }
+            .reduce(0) { $0 + $1.value }
+    }
+    
+    private func totalExpense(for year: Int) -> Double {
+        expenses
+            .filter { expense in
+                Calendar.current.component(.year, from: expense.date) == year
+            }
+            .reduce(0) { $0 + $1.value }
+    }
+    
+    private func maxTotalExpense(for year: Int?) -> Double {
+        (1...12).map { month in
+            totalExpense(for: month, in: year)
+        }.max() ?? 0
+    }
+}
+
+#Preview {
+    ContentView()
+        .modelContainer(for: Expense.self, inMemory: true)
+}
