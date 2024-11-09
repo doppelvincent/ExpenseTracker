@@ -1,6 +1,10 @@
 import SwiftUI
 
 struct AddExpenseSheet: View {
+    enum FocusedField: Hashable {
+        case name
+    }
+    
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     
@@ -14,13 +18,14 @@ struct AddExpenseSheet: View {
     @State private var isRepeating: Bool = false
     @State private var repetitionFrequency: RepetitionFrequencyEnum = .daily
     
-    @FocusState private var isTextFieldFocused: Bool
+    @FocusState private var focusedField: FocusedField?
     
     var body: some View {
         NavigationStack {
             Form {
                 HStack {
                     TextField("Expense", text: $name)
+                        .focused($focusedField, equals: .name)
                     
                     if !name.isEmpty {
                         Button {
@@ -81,6 +86,11 @@ struct AddExpenseSheet: View {
                         dismiss()
                     }
                     .disabled(name.isEmpty || value == 0.0)
+                }
+            }
+            .onAppear {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                    self.focusedField = .name
                 }
             }
         }
