@@ -49,6 +49,7 @@ struct ContentView: View {
                                         Text("\(month)")
                                     }
                                 }
+                                .foregroundStyle(.primary)
                             }
                         }
                         

@@ -67,6 +67,7 @@ struct AddExpenseSheet: View {
             .toolbar {
                 ToolbarItemGroup(placement: .topBarLeading) {
                     Button("Cancel") { dismiss() }
+                        .foregroundStyle(.red)
                 }
                 
                 ToolbarItemGroup(placement: .topBarTrailing) {

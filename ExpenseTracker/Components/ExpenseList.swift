@@ -39,9 +39,11 @@ struct ExpenseList: View {
         .navigationBarTitleDisplayMode(.large)
         .sheet(isPresented: $isShowingItemSheet, content: {
             AddExpenseSheet()
+                .presentationDetents([.fraction(0.5)])
         })
         .sheet(item: $expenseToEdit) { expense in
             UpdateExpenseSheet(expense: expense)
+                .presentationDetents([.fraction(0.5)])
         }
         .toolbar {
             if !expenses.isEmpty {

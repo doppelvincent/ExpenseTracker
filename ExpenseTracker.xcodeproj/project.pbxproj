@@ -3,39 +3,26 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 56;
+	objectVersion = 70;
 	objects = {
 
 /* Begin PBXBuildFile section */
-		F8154F6E2C44400700894FD3 /* RepetitionFrequencyEnum.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8154F6D2C44400700894FD3 /* RepetitionFrequencyEnum.swift */; };
-		F84020A22C4449410043DA9E /* ExpenseList.swift in Sources */ = {isa = PBXBuildFile; fileRef = F84020A12C4449410043DA9E /* ExpenseList.swift */; };
-		F84020A42C444C870043DA9E /* YearFilterChip.swift in Sources */ = {isa = PBXBuildFile; fileRef = F84020A32C444C870043DA9E /* YearFilterChip.swift */; };
 		F8A314892C44281100A706F4 /* ExpenseTrackerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8A314882C44281100A706F4 /* ExpenseTrackerApp.swift */; };
-		F8A3148B2C44281100A706F4 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8A3148A2C44281100A706F4 /* ContentView.swift */; };
-		F8A3148D2C44281100A706F4 /* Item.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8A3148C2C44281100A706F4 /* Item.swift */; };
 		F8A3148F2C44281200A706F4 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F8A3148E2C44281200A706F4 /* Assets.xcassets */; };
 		F8A314922C44281200A706F4 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F8A314912C44281200A706F4 /* Preview Assets.xcassets */; };
-		F8A314992C44286E00A706F4 /* Expense.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8A314982C44286E00A706F4 /* Expense.swift */; };
-		F8A3149B2C442C6800A706F4 /* ExpenseCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8A3149A2C442C6800A706F4 /* ExpenseCell.swift */; };
-		F8A3149D2C442C7D00A706F4 /* AddExpenseSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8A3149C2C442C7D00A706F4 /* AddExpenseSheet.swift */; };
-		F8A3149F2C4430CD00A706F4 /* UpdateExpenseSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8A3149E2C4430CD00A706F4 /* UpdateExpenseSheet.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		F8154F6D2C44400700894FD3 /* RepetitionFrequencyEnum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepetitionFrequencyEnum.swift; sourceTree = "<group>"; };
-		F84020A12C4449410043DA9E /* ExpenseList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseList.swift; sourceTree = "<group>"; };
-		F84020A32C444C870043DA9E /* YearFilterChip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YearFilterChip.swift; sourceTree = "<group>"; };
 		F8A314852C44281100A706F4 /* ExpenseTracker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ExpenseTracker.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F8A314882C44281100A706F4 /* ExpenseTrackerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseTrackerApp.swift; sourceTree = "<group>"; };
-		F8A3148A2C44281100A706F4 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
-		F8A3148C2C44281100A706F4 /* Item.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Item.swift; sourceTree = "<group>"; };
 		F8A3148E2C44281200A706F4 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		F8A314912C44281200A706F4 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
-		F8A314982C44286E00A706F4 /* Expense.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Expense.swift; sourceTree = "<group>"; };
-		F8A3149A2C442C6800A706F4 /* ExpenseCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseCell.swift; sourceTree = "<group>"; };
-		F8A3149C2C442C7D00A706F4 /* AddExpenseSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddExpenseSheet.swift; sourceTree = "<group>"; };
-		F8A3149E2C4430CD00A706F4 /* UpdateExpenseSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateExpenseSheet.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		F8ADE2982CDF75D100E6B48D /* Model */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Model; sourceTree = "<group>"; };
+		F8ADE2992CDF75D600E6B48D /* Components */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Components; sourceTree = "<group>"; };
+/* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		F8A314822C44281100A706F4 /* Frameworks */ = {
@@ -67,18 +54,11 @@
 		F8A314872C44281100A706F4 /* ExpenseTracker */ = {
 			isa = PBXGroup;
 			children = (
+				F8ADE2992CDF75D600E6B48D /* Components */,
+				F8ADE2982CDF75D100E6B48D /* Model */,
 				F8A314882C44281100A706F4 /* ExpenseTrackerApp.swift */,
-				F8A3148A2C44281100A706F4 /* ContentView.swift */,
-				F84020A12C4449410043DA9E /* ExpenseList.swift */,
-				F8A3148C2C44281100A706F4 /* Item.swift */,
 				F8A3148E2C44281200A706F4 /* Assets.xcassets */,
 				F8A314902C44281200A706F4 /* Preview Content */,
-				F8A314982C44286E00A706F4 /* Expense.swift */,
-				F8A3149A2C442C6800A706F4 /* ExpenseCell.swift */,
-				F8A3149C2C442C7D00A706F4 /* AddExpenseSheet.swift */,
-				F8A3149E2C4430CD00A706F4 /* UpdateExpenseSheet.swift */,
-				F8154F6D2C44400700894FD3 /* RepetitionFrequencyEnum.swift */,
-				F84020A32C444C870043DA9E /* YearFilterChip.swift */,
 			);
 			path = ExpenseTracker;
 			sourceTree = "<group>";
@@ -105,6 +85,10 @@
 			buildRules = (
 			);
 			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				F8ADE2982CDF75D100E6B48D /* Model */,
+				F8ADE2992CDF75D600E6B48D /* Components */,
 			);
 			name = ExpenseTracker;
 			productName = ExpenseTracker;
@@ -161,15 +145,6 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				F8A314992C44286E00A706F4 /* Expense.swift in Sources */,
-				F8A3148B2C44281100A706F4 /* ContentView.swift in Sources */,
-				F8154F6E2C44400700894FD3 /* RepetitionFrequencyEnum.swift in Sources */,
-				F8A3149B2C442C6800A706F4 /* ExpenseCell.swift in Sources */,
-				F84020A22C4449410043DA9E /* ExpenseList.swift in Sources */,
-				F8A3148D2C44281100A706F4 /* Item.swift in Sources */,
-				F84020A42C444C870043DA9E /* YearFilterChip.swift in Sources */,
-				F8A3149F2C4430CD00A706F4 /* UpdateExpenseSheet.swift in Sources */,
-				F8A3149D2C442C7D00A706F4 /* AddExpenseSheet.swift in Sources */,
 				F8A314892C44281100A706F4 /* ExpenseTrackerApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
