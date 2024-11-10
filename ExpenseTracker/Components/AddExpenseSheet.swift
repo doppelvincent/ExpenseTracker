@@ -34,10 +34,9 @@ struct AddExpenseSheet: View {
                             Image(systemName: "xmark.circle.fill")
                                 .foregroundStyle(.gray)
                         }
-
                     }
                 }
-            
+                
                 Toggle("Repeating", isOn: $isRepeating)
                     .toggleStyle(.switch)
                 
@@ -85,7 +84,12 @@ struct AddExpenseSheet: View {
                         }
                         dismiss()
                     }
-                    .disabled(name.isEmpty || value == 0.0)
+                    .disabled(
+                        name
+                            .trimmingCharacters(
+                                in: .whitespacesAndNewlines
+                            ).isEmpty || value == 0.0
+                    )
                 }
             }
             .onAppear {
@@ -95,7 +99,7 @@ struct AddExpenseSheet: View {
             }
         }
     }
-
+    
     private func saveRepeatingExpense() {
         var currentDate = resetTimeComponents(of: repeatStartDate)
         let endDate = resetTimeComponents(of: repeatEndDate)
@@ -120,7 +124,7 @@ struct AddExpenseSheet: View {
             currentDate = calendar.date(byAdding: interval, to: currentDate) ?? currentDate
         }
     }
-
+    
     private func resetTimeComponents(of date: Date) -> Date {
         return Calendar.current.startOfDay(for: date)
     }
