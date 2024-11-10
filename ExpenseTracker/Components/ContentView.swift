@@ -39,8 +39,8 @@ struct ContentView: View {
                                     
                                     // show this notification five seconds from now
                                     var dateComponents = DateComponents()
-                                    dateComponents.hour = 12  // 21:00 or 9 PM
-                                    dateComponents.minute = 40
+                                    dateComponents.hour = 21  // 21:00 or 9 PM
+                                    dateComponents.minute = 0
                                     
                                     let trigger = UNCalendarNotificationTrigger(
                                         dateMatching: dateComponents,
@@ -81,7 +81,7 @@ struct ContentView: View {
                 .padding()
                 .background(
                     RoundedRectangle(cornerRadius: 10)
-                        .stroke(.secondary, lineWidth: 1)
+                        .fill(Color.gray.opacity(0.1))
                 )
                 .padding()
                 
