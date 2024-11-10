@@ -17,65 +17,74 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             VStack {
-                Button {
-                    if isNotificationSet {
-                        UNUserNotificationCenter
-                            .current()
-                            .removePendingNotificationRequests(
-                                withIdentifiers: ["expenseReminder"]
-                            )
-                        isNotificationSet = false
-                    } else {
-                        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) {
-                            success,
-                            error in
-                            
-                            if success {
-                                let content = UNMutableNotificationContent()
-                                content.title = "Add your expense now"
-                                content.body = "before you forget where your money has gone"
-                                content.sound = UNNotificationSound.default
-                                
-                                // show this notification five seconds from now
-                                var dateComponents = DateComponents()
-                                dateComponents.hour = 12  // 21:00 or 9 PM
-                                dateComponents.minute = 40
-                                
-                                let trigger = UNCalendarNotificationTrigger(
-                                    dateMatching: dateComponents,
-                                    repeats: true
+                VStack {
+                    Button {
+                        if isNotificationSet {
+                            UNUserNotificationCenter
+                                .current()
+                                .removePendingNotificationRequests(
+                                    withIdentifiers: ["expenseReminder"]
                                 )
+                            isNotificationSet = false
+                        } else {
+                            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) {
+                                success,
+                                error in
                                 
+                                if success {
+                                    let content = UNMutableNotificationContent()
+                                    content.title = "Add your expense now"
+                                    content.body = "before you forget where your money has gone"
+                                    content.sound = UNNotificationSound.default
+                                    
+                                    // show this notification five seconds from now
+                                    var dateComponents = DateComponents()
+                                    dateComponents.hour = 12  // 21:00 or 9 PM
+                                    dateComponents.minute = 40
+                                    
+                                    let trigger = UNCalendarNotificationTrigger(
+                                        dateMatching: dateComponents,
+                                        repeats: true
+                                    )
+                                    
 
-                                let request = UNNotificationRequest(identifier: "expenseReminder", content: content, trigger: trigger)
-                                
-                                UNUserNotificationCenter.current().add(request) { error in
-                                    if error == nil {
-                                        DispatchQueue.main.async {
-                                            isNotificationSet = true
+                                    let request = UNNotificationRequest(identifier: "expenseReminder", content: content, trigger: trigger)
+                                    
+                                    UNUserNotificationCenter.current().add(request) { error in
+                                        if error == nil {
+                                            DispatchQueue.main.async {
+                                                isNotificationSet = true
+                                            }
                                         }
                                     }
+                                } else if let error {
+                                    print(error.localizedDescription)
                                 }
-                            } else if let error {
-                                print(error.localizedDescription)
                             }
+                            
                         }
-                        
+                    } label: {
+                        HStack(spacing: 5) {
+                            Text(isNotificationSet ? "Remove reminder" : "Add reminder")
+                            Image(systemName: isNotificationSet ? "bell.slash" : "bell")
+                        }
                     }
-                } label: {
-                    HStack(spacing: 5) {
-                        Text(isNotificationSet ? "Remove reminder" : "Add reminder")
-                        Image(systemName: isNotificationSet ? "bell.slash" : "bell")
-                    }
-                }
-                .buttonStyle(.borderless)
-                .foregroundStyle(isNotificationSet ? .red : .blue)
-                .padding(.bottom, 10)
-                
-                Text("You will be reminded every day at 9pm")
-                    .foregroundStyle(.primary)
-                    .font(.footnote)
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(isNotificationSet ? .red : .blue)
                     .padding(.bottom, 10)
+                    
+                    Text("You will be reminded every day at 9pm")
+                        .foregroundStyle(.secondary)
+                        .font(.footnote)
+                }
+                .frame(maxWidth: .infinity)
+                .padding()
+                .background(
+                    RoundedRectangle(cornerRadius: 10)
+                        .stroke(.secondary, lineWidth: 1)
+                )
+                .padding()
+                
 
                 if !expenses.isEmpty {
                     YearFilterChip(expenses: expenses, selectedYear: $selectedYear)
