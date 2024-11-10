@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import Charts
+import UserNotifications
 
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
@@ -87,7 +88,38 @@ struct ContentView: View {
                     }
                 }
                 
-                ExpenseList(expenses: filteredExpenses())
+                VStack(spacing: 20) {
+                    ExpenseList(expenses: filteredExpenses())
+                    
+                    Button {
+                        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { success, error in
+                            if success {
+                                let content = UNMutableNotificationContent()
+                                content.title = "Add your expense now"
+                                content.body = "before you forget where your money has gone"
+                                content.sound = UNNotificationSound.default
+
+                                // show this notification five seconds from now
+                                let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 5, repeats: false)
+
+                                // choose a random identifier
+                                let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: trigger)
+
+                                // add our notification request
+                                UNUserNotificationCenter.current().add(request)
+                            } else if let error {
+                                print(error.localizedDescription)
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 5) {
+                            Text("Add reminder")
+                            Image(systemName: "bell")
+                        }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .padding(.bottom, 20)
+                }
             }
         }
     }
