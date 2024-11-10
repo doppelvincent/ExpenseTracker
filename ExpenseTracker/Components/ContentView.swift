@@ -9,6 +9,7 @@ struct ContentView: View {
     
     @State private var isShowingItemSheet = false
     @State private var expenseToEdit: Expense?
+    @State private var isNotificationSet = false
     
     @State private var selectedYear: Int? = nil
     let monthLabels = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -16,6 +17,66 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             VStack {
+                Button {
+                    if isNotificationSet {
+                        UNUserNotificationCenter
+                            .current()
+                            .removePendingNotificationRequests(
+                                withIdentifiers: ["expenseReminder"]
+                            )
+                        isNotificationSet = false
+                    } else {
+                        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) {
+                            success,
+                            error in
+                            
+                            if success {
+                                let content = UNMutableNotificationContent()
+                                content.title = "Add your expense now"
+                                content.body = "before you forget where your money has gone"
+                                content.sound = UNNotificationSound.default
+                                
+                                // show this notification five seconds from now
+                                var dateComponents = DateComponents()
+                                dateComponents.hour = 12  // 21:00 or 9 PM
+                                dateComponents.minute = 40
+                                
+                                let trigger = UNCalendarNotificationTrigger(
+                                    dateMatching: dateComponents,
+                                    repeats: true
+                                )
+                                
+
+                                let request = UNNotificationRequest(identifier: "expenseReminder", content: content, trigger: trigger)
+                                
+                                UNUserNotificationCenter.current().add(request) { error in
+                                    if error == nil {
+                                        DispatchQueue.main.async {
+                                            isNotificationSet = true
+                                        }
+                                    }
+                                }
+                            } else if let error {
+                                print(error.localizedDescription)
+                            }
+                        }
+                        
+                    }
+                } label: {
+                    HStack(spacing: 5) {
+                        Text(isNotificationSet ? "Remove reminder" : "Add reminder")
+                        Image(systemName: isNotificationSet ? "bell.slash" : "bell")
+                    }
+                }
+                .buttonStyle(.borderless)
+                .foregroundStyle(isNotificationSet ? .red : .blue)
+                .padding(.bottom, 10)
+                
+                Text("You will be reminded every day at 9pm")
+                    .foregroundStyle(.primary)
+                    .font(.footnote)
+                    .padding(.bottom, 10)
+
                 if !expenses.isEmpty {
                     YearFilterChip(expenses: expenses, selectedYear: $selectedYear)
                     
@@ -88,38 +149,19 @@ struct ContentView: View {
                     }
                 }
                 
-                VStack(spacing: 20) {
-                    ExpenseList(expenses: filteredExpenses())
-                    
-                    Button {
-                        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { success, error in
-                            if success {
-                                let content = UNMutableNotificationContent()
-                                content.title = "Add your expense now"
-                                content.body = "before you forget where your money has gone"
-                                content.sound = UNNotificationSound.default
 
-                                // show this notification five seconds from now
-                                let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 5, repeats: false)
-
-                                // choose a random identifier
-                                let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: trigger)
-
-                                // add our notification request
-                                UNUserNotificationCenter.current().add(request)
-                            } else if let error {
-                                print(error.localizedDescription)
+                ExpenseList(expenses: filteredExpenses())
+            }
+            .onAppear {
+                UNUserNotificationCenter
+                    .current()
+                    .getPendingNotificationRequests { requests in
+                        if requests.contains(where: { $0.identifier == "expenseReminder" }) {
+                            DispatchQueue.main.async {
+                                isNotificationSet = true
                             }
                         }
-                    } label: {
-                        HStack(spacing: 5) {
-                            Text("Add reminder")
-                            Image(systemName: "bell")
-                        }
                     }
-                    .buttonStyle(.borderedProminent)
-                    .padding(.bottom, 20)
-                }
             }
         }
     }
