@@ -28,7 +28,10 @@ struct ContentView: View {
                                     )
                                 isNotificationSet = false
                             } else {
-                                showAlertDatePicker.toggle()
+                                withAnimation(.easeInOut(duration: 0.3)) {
+                                    showAlertDatePicker.toggle()
+                                }
+                                
                             }
                         } label: {
                             HStack(spacing: 5) {

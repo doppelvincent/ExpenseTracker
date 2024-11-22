@@ -18,6 +18,24 @@ struct AddAlertSheet: View {
             Spacer()
             
             VStack {
+                HStack {
+                    Button("Cancel") {
+                        showAlertDatePicker = false
+                    }
+                    .foregroundColor(.red)
+                    
+                    Spacer()
+                    
+                    Button("Save") {
+                        scheduleNotification(at: selectedAlertTime)
+                        showAlertDatePicker = false
+                        isNotificationSet = true
+                        
+                    }
+                    .foregroundColor(.blue)
+                }
+                .padding()
+                
                 Text("Select Reminder Time")
                     .font(.headline)
                     .padding(.top)
@@ -29,27 +47,6 @@ struct AddAlertSheet: View {
                 )
                 .datePickerStyle(.wheel)
                 .labelsHidden()
-                
-                HStack {
-                    Button("Cancel") {
-                        withAnimation {
-                            showAlertDatePicker = false
-                        }
-                    }
-                    .foregroundColor(.red)
-                    
-                    Spacer()
-                    
-                    Button("Save") {
-                        scheduleNotification(at: selectedAlertTime)
-                        withAnimation {
-                            showAlertDatePicker = false
-                            isNotificationSet = true
-                        }
-                    }
-                    .foregroundColor(.blue)
-                }
-                .padding()
             }
             .padding()
             .background(
@@ -59,7 +56,13 @@ struct AddAlertSheet: View {
             )
             .padding()
         }
-        .transition(.move(edge: .bottom))
+        .background(
+            Color.gray.opacity(showAlertDatePicker ? 0.2 : 0)
+                .ignoresSafeArea()
+                .onTapGesture {
+                    showAlertDatePicker = false
+                }
+        )
     }
     
     private func scheduleNotification(at time: Date) {
