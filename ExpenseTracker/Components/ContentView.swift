@@ -6,173 +6,175 @@ import UserNotifications
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Expense.date) private var expenses: [Expense]
-    
-    @State private var isShowingItemSheet = false
     @State private var expenseToEdit: Expense?
     @State private var isNotificationSet = false
+    @State private var showAlertDatePicker = false
+    @State private var selectedAlertTime: Date = Date()
     
     @State private var selectedYear: Int? = nil
     let monthLabels = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
     
     var body: some View {
         NavigationStack {
-            VStack {
+            ZStack {
                 VStack {
-                    Button {
-                        if isNotificationSet {
-                            UNUserNotificationCenter
-                                .current()
-                                .removePendingNotificationRequests(
-                                    withIdentifiers: ["expenseReminder"]
-                                )
-                            isNotificationSet = false
-                        } else {
-                            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) {
-                                success,
-                                error in
-                                
-                                if success {
-                                    let content = UNMutableNotificationContent()
-                                    content.title = "Add your expense now"
-                                    content.body = "before you forget where your money has gone"
-                                    content.sound = UNNotificationSound.default
-                                    
-                                    // show this notification five seconds from now
-                                    var dateComponents = DateComponents()
-                                    dateComponents.hour = 21  // 21:00 or 9 PM
-                                    dateComponents.minute = 0
-                                    
-                                    let trigger = UNCalendarNotificationTrigger(
-                                        dateMatching: dateComponents,
-                                        repeats: true
+                    VStack {
+                        Button {
+                            if isNotificationSet {
+                                UNUserNotificationCenter
+                                    .current()
+                                    .removePendingNotificationRequests(
+                                        withIdentifiers: ["expenseReminder"]
                                     )
+                                isNotificationSet = false
+                            } else {
+                                showAlertDatePicker.toggle()
+                            }
+                        } label: {
+                            HStack(spacing: 5) {
+                                Text(isNotificationSet ? "Remove reminder" : "Add reminder")
+                                Image(systemName: isNotificationSet ? "bell.slash" : "bell")
+                            }
+                        }
+                        .buttonStyle(.borderless)
+                        .foregroundStyle(isNotificationSet ? .red : .blue)
+                        .padding(.bottom, 10)
+                        
+                        if isNotificationSet {
+                            Text("You will be reminded every day at \(formattedTime(for: selectedAlertTime))")
+                                .foregroundStyle(.secondary)
+                                .font(.footnote)
+                        } else {
+                            Text("You can set the time you want to be reminded")
+                                .foregroundStyle(.secondary)
+                                .font(.footnote)
+                        }
+                        
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(
+                        RoundedRectangle(cornerRadius: 10)
+                            .fill(Color.gray.opacity(0.1))
+                    )
+                    .padding()
+                    
+                    
+                    if !expenses.isEmpty {
+                        YearFilterChip(expenses: expenses, selectedYear: $selectedYear)
+                        
+                        if let selectedYear = selectedYear {
+                            let maxExpense = maxTotalExpense(for: selectedYear)
+                            let totalExpenseForYear = totalExpense(for: selectedYear)
+                            
+                            Text("Total Expense for \(String(selectedYear)): \(totalExpenseForYear, specifier: "%.2f") €")
+                                .font(.headline)
+                                .padding(.top, 10)
+                            
+                            Chart {
+                                ForEach(1...12, id: \.self) { month in
+                                    let totalExpense = totalExpense(for: month, in: selectedYear)
+                                    let opacity = max(0.3, min(totalExpense / maxExpense, 0.7))
                                     
-
-                                    let request = UNNotificationRequest(identifier: "expenseReminder", content: content, trigger: trigger)
-                                    
-                                    UNUserNotificationCenter.current().add(request) { error in
-                                        if error == nil {
-                                            DispatchQueue.main.async {
-                                                isNotificationSet = true
-                                            }
+                                    BarMark (
+                                        x: .value("Month", monthLabels[month - 1]),
+                                        y: .value("Expense", totalExpense)
+                                    )
+                                    .foregroundStyle(Color.blue.opacity(opacity))
+                                }
+                            }
+                            .padding([.leading, .trailing, .bottom], 8)
+                            .frame(height: 200)
+                            .chartXAxis {
+                                AxisMarks(values: monthLabels) { value in
+                                    AxisGridLine()
+                                    AxisTick()
+                                    AxisValueLabel {
+                                        if let month = value.as(String.self) {
+                                            Text("\(month)")
                                         }
                                     }
-                                } else if let error {
-                                    print(error.localizedDescription)
+                                    .foregroundStyle(.primary)
                                 }
                             }
                             
-                        }
-                    } label: {
-                        HStack(spacing: 5) {
-                            Text(isNotificationSet ? "Remove reminder" : "Add reminder")
-                            Image(systemName: isNotificationSet ? "bell.slash" : "bell")
-                        }
-                    }
-                    .buttonStyle(.borderless)
-                    .foregroundStyle(isNotificationSet ? .red : .blue)
-                    .padding(.bottom, 10)
-                    
-                    Text("You will be reminded every day at 9pm")
-                        .foregroundStyle(.secondary)
-                        .font(.footnote)
-                }
-                .frame(maxWidth: .infinity)
-                .padding()
-                .background(
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(Color.gray.opacity(0.1))
-                )
-                .padding()
-                
-
-                if !expenses.isEmpty {
-                    YearFilterChip(expenses: expenses, selectedYear: $selectedYear)
-                    
-                    if let selectedYear = selectedYear {
-                        let maxExpense = maxTotalExpense(for: selectedYear)
-                        let totalExpenseForYear = totalExpense(for: selectedYear)
-                        
-                        Text("Total Expense for \(String(selectedYear)): \(totalExpenseForYear, specifier: "%.2f") €")
-                            .font(.headline)
-                            .padding(.top, 10)
-                        
-                        Chart {
-                            ForEach(1...12, id: \.self) { month in
-                                let totalExpense = totalExpense(for: month, in: selectedYear)
-                                let opacity = max(0.3, min(totalExpense / maxExpense, 0.7))
-                                
-                                BarMark (
-                                    x: .value("Month", monthLabels[month - 1]),
-                                    y: .value("Expense", totalExpense)
-                                )
-                                .foregroundStyle(Color.blue.opacity(opacity))
-                            }
-                        }
-                        .padding([.leading, .trailing, .bottom], 8)
-                        .frame(height: 200)
-                        .chartXAxis {
-                            AxisMarks(values: monthLabels) { value in
-                                AxisGridLine()
-                                AxisTick()
-                                AxisValueLabel {
-                                    if let month = value.as(String.self) {
-                                        Text("\(month)")
+                        } else {
+                            let years = Set(expenses.map { Calendar.current.component(.year, from: $0.date) }).sorted()
+                            
+                            Chart {
+                                ForEach(years, id: \.self) { year in
+                                    let totalExpense = totalExpense(for: year)
+                                    
+                                    BarMark (
+                                        x: .value("Year", String(year)),
+                                        y: .value("Total Expense", totalExpense)
+                                    )
+                                    .foregroundStyle(Color.blue.opacity(0.7))
+                                    .annotation(position: .top) {
+                                        Text("\(totalExpense, specifier: "%.2f") €")
+                                            .font(.caption)
                                     }
                                 }
-                                .foregroundStyle(.primary)
                             }
-                        }
-                        
-                    } else {
-                        let years = Set(expenses.map { Calendar.current.component(.year, from: $0.date) }).sorted()
-                        
-                        Chart {
-                            ForEach(years, id: \.self) { year in
-                                let totalExpense = totalExpense(for: year)
-                                
-                                BarMark (
-                                    x: .value("Year", String(year)),
-                                    y: .value("Total Expense", totalExpense)
-                                )
-                                .foregroundStyle(Color.blue.opacity(0.7))
-                                .annotation(position: .top) {
-                                    Text("\(totalExpense, specifier: "%.2f") €")
-                                        .font(.caption)
-                                }
-                            }
-                        }
-                        .padding([.leading, .trailing, .bottom], 8)
-                        .frame(height: 200)
-                        .chartXAxis {
-                            AxisMarks(preset: .aligned) { value in
-                                AxisGridLine()
-                                AxisTick()
-                                AxisValueLabel {
-                                    if let yearString = value.as(String.self) {
-                                        Text(yearString)
+                            .padding([.leading, .trailing, .bottom], 8)
+                            .frame(height: 200)
+                            .chartXAxis {
+                                AxisMarks(preset: .aligned) { value in
+                                    AxisGridLine()
+                                    AxisTick()
+                                    AxisValueLabel {
+                                        if let yearString = value.as(String.self) {
+                                            Text(yearString)
+                                        }
                                     }
                                 }
                             }
                         }
                     }
+                    
+                    
+                    ExpenseList(expenses: filteredExpenses())
+                }
+                .onAppear {
+                    UNUserNotificationCenter
+                        .current()
+                        .getPendingNotificationRequests { requests in
+                            if requests.contains(where: { $0.identifier == "expenseReminder" }) {
+                                DispatchQueue.main.async {
+                                    isNotificationSet = true
+                                }
+                            }
+                        }
                 }
                 
-
-                ExpenseList(expenses: filteredExpenses())
+                
+                
+                if showAlertDatePicker {
+                    AddAlertSheet(
+                        selectedAlertTime: $selectedAlertTime,
+                        isNotificationSet: $isNotificationSet,
+                        showAlertDatePicker: $showAlertDatePicker
+                    )
+                }
             }
-            .onAppear {
-                UNUserNotificationCenter
-                    .current()
-                    .getPendingNotificationRequests { requests in
-                        if requests.contains(where: { $0.identifier == "expenseReminder" }) {
-                            DispatchQueue.main.async {
-                                isNotificationSet = true
-                            }
-                        }
-                    }
+            
+        }
+    }
+    
+    private func checkPendingNotification() {
+        UNUserNotificationCenter.current().getPendingNotificationRequests { requests in
+            if requests.contains(where: { $0.identifier == "expenseReminder" }) {
+                DispatchQueue.main.async {
+                    isNotificationSet = true
+                }
             }
         }
+    }
+    
+    private func formattedTime(for date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.timeStyle = .short
+        return formatter.string(from: date)
     }
     
     private func filteredExpenses() -> [Expense] {
