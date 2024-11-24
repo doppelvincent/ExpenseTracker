@@ -30,7 +30,6 @@ struct AddAlertSheet: View {
                         scheduleNotification(at: selectedAlertTime)
                         showAlertDatePicker = false
                         isNotificationSet = true
-                        
                     }
                     .foregroundColor(.blue)
                 }
@@ -46,7 +45,6 @@ struct AddAlertSheet: View {
                     displayedComponents: .hourAndMinute
                 )
                 .datePickerStyle(.wheel)
-                .labelsHidden()
             }
             .padding()
             .background(
@@ -57,7 +55,7 @@ struct AddAlertSheet: View {
             .padding()
         }
         .background(
-            Color.gray.opacity(showAlertDatePicker ? 0.2 : 0)
+            Color.gray.opacity(showAlertDatePicker ? 0.7 : 0)
                 .ignoresSafeArea()
                 .onTapGesture {
                     showAlertDatePicker = false
@@ -97,6 +95,7 @@ struct AddAlertSheet: View {
                     }
                 }
             } else if let error {
+                isNotificationSet = false
                 print(error.localizedDescription)
             }
         }

@@ -30,6 +30,7 @@ struct ContentView: View {
                             } else {
                                 withAnimation(.easeInOut(duration: 0.3)) {
                                     showAlertDatePicker.toggle()
+                                    selectedAlertTime = Date()
                                 }
                                 
                             }
@@ -139,17 +140,8 @@ struct ContentView: View {
                     ExpenseList(expenses: filteredExpenses())
                 }
                 .onAppear {
-                    UNUserNotificationCenter
-                        .current()
-                        .getPendingNotificationRequests { requests in
-                            if requests.contains(where: { $0.identifier == "expenseReminder" }) {
-                                DispatchQueue.main.async {
-                                    isNotificationSet = true
-                                }
-                            }
-                        }
+                    checkPendingNotification()
                 }
-                
                 
                 
                 if showAlertDatePicker {
@@ -167,9 +159,32 @@ struct ContentView: View {
     private func checkPendingNotification() {
         UNUserNotificationCenter.current().getPendingNotificationRequests { requests in
             if requests.contains(where: { $0.identifier == "expenseReminder" }) {
-                DispatchQueue.main.async {
-                    isNotificationSet = true
+                let relevantRequest = requests.first(where: { $0.identifier == "expenseReminder" })
+                let trigger = relevantRequest?.trigger as? UNCalendarNotificationTrigger
+                
+                if let dateComponents = trigger?.dateComponents {
+                    DispatchQueue.main.async {
+                        isNotificationSet = true
+                    }
+                    
+                    if let hour = dateComponents.hour, let minute = dateComponents.minute {
+                        let calendar = Calendar.current
+                        let now = Date()
+                        
+                        if let updatedTime = calendar.date(
+                            bySettingHour: hour,
+                            minute: minute,
+                            second: 0,
+                            of: now
+                        ) {
+                            selectedAlertTime = updatedTime
+                        }
+                    }
                 }
+                
+            } else {
+                isNotificationSet = false
+                selectedAlertTime = Date()
             }
         }
     }
