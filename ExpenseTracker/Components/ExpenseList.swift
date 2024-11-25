@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 struct ExpenseList: View {
     @Environment(\.modelContext) private var modelContext
@@ -9,8 +10,12 @@ struct ExpenseList: View {
     @State private var showAlertBeforeDeleting: Bool = false
     @State private var expenseToDelete: Expense? // Track the expense to delete
     
+    @Binding var isNotificationSet: Bool
+    @Binding var showAlertDatePicker: Bool
+    
     var body: some View {
         List {
+            
             ForEach(groupExpensesByMonth(expenses: expenses), id: \.key) { month, expensesInMonth in
                 Section(header: HStack {
                     Text(month)
@@ -51,6 +56,29 @@ struct ExpenseList: View {
                 } label: {
                     Image(systemName: "plus")
                 }
+            }
+        }
+        .toolbar {
+            if !isNotificationSet {
+                Button {
+                    withAnimation(.easeInOut(duration: 0.3)) {
+                        showAlertDatePicker.toggle()
+                    }
+                } label: {
+                    Image(systemName: "bell")
+                }
+            } else {
+                Button {
+                    UNUserNotificationCenter
+                        .current()
+                        .removePendingNotificationRequests(
+                            withIdentifiers: ["expenseReminder"]
+                        )
+                    isNotificationSet = false
+                } label: {
+                    Image(systemName: "bell.slash")
+                }
+                .foregroundStyle(Color.red)
             }
         }
         .overlay {

@@ -18,52 +18,6 @@ struct ContentView: View {
         NavigationStack {
             ZStack {
                 VStack {
-                    VStack {
-                        Button {
-                            if isNotificationSet {
-                                UNUserNotificationCenter
-                                    .current()
-                                    .removePendingNotificationRequests(
-                                        withIdentifiers: ["expenseReminder"]
-                                    )
-                                isNotificationSet = false
-                            } else {
-                                withAnimation(.easeInOut(duration: 0.3)) {
-                                    showAlertDatePicker.toggle()
-                                    selectedAlertTime = Date()
-                                }
-                                
-                            }
-                        } label: {
-                            HStack(spacing: 5) {
-                                Text(isNotificationSet ? "Remove reminder" : "Add reminder")
-                                Image(systemName: isNotificationSet ? "bell.slash" : "bell")
-                            }
-                        }
-                        .buttonStyle(.borderless)
-                        .foregroundStyle(isNotificationSet ? .red : .blue)
-                        .padding(.bottom, 10)
-                        
-                        if isNotificationSet {
-                            Text("You will be reminded every day at \(formattedTime(for: selectedAlertTime))")
-                                .foregroundStyle(.secondary)
-                                .font(.footnote)
-                        } else {
-                            Text("You can set the time you want to be reminded")
-                                .foregroundStyle(.secondary)
-                                .font(.footnote)
-                        }
-                        
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(
-                        RoundedRectangle(cornerRadius: 10)
-                            .fill(Color.gray.opacity(0.1))
-                    )
-                    .padding()
-                    
-                    
                     if !expenses.isEmpty {
                         YearFilterChip(expenses: expenses, selectedYear: $selectedYear)
                         
@@ -131,18 +85,18 @@ struct ContentView: View {
                                             Text(yearString)
                                         }
                                     }
+                                    .foregroundStyle(.primary)
                                 }
                             }
                         }
                     }
                     
-                    
-                    ExpenseList(expenses: filteredExpenses())
+                    ExpenseList(
+                        expenses: filteredExpenses(),
+                        isNotificationSet: $isNotificationSet,
+                        showAlertDatePicker: $showAlertDatePicker
+                    )
                 }
-                .onAppear {
-                    checkPendingNotification()
-                }
-                
                 
                 if showAlertDatePicker {
                     AddAlertSheet(
@@ -152,8 +106,11 @@ struct ContentView: View {
                     )
                 }
             }
-            
+            .onAppear {
+                checkPendingNotification()
+            }
         }
+        
     }
     
     private func checkPendingNotification() {
@@ -228,6 +185,8 @@ struct ContentView: View {
         }.max() ?? 0
     }
 }
+
+
 
 #Preview {
     ContentView()
