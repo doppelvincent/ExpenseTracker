@@ -76,23 +76,22 @@ struct ContentView: View {
                     Label("Charts", systemImage: "chart.bar")
                 }
             }
-
-            if viewModel.showAlertDatePicker {
-                AddAlertSheet(
-                    selectedAlertTime: Binding(
-                        get: { viewModel.selectedAlertTime },
-                        set: { viewModel.selectedAlertTime = $0 }
-                    ),
-                    isNotificationSet: Binding(
-                        get: { viewModel.isNotificationSet },
-                        set: { viewModel.isNotificationSet = $0 }
-                    ),
-                    showAlertDatePicker: Binding(
-                        get: { viewModel.showAlertDatePicker },
-                        set: { viewModel.showAlertDatePicker = $0 }
-                    )
+        }
+        .sheet(isPresented: Binding(
+            get: { viewModel.showAlertDatePicker },
+            set: { viewModel.showAlertDatePicker = $0 }
+        )) {
+            AddAlertSheet(
+                selectedAlertTime: Binding(
+                    get: { viewModel.selectedAlertTime },
+                    set: { viewModel.selectedAlertTime = $0 }
+                ),
+                isNotificationSet: Binding(
+                    get: { viewModel.isNotificationSet },
+                    set: { viewModel.isNotificationSet = $0 }
                 )
-            }
+            )
+            .presentationDetents([.large])
         }
     }
 }

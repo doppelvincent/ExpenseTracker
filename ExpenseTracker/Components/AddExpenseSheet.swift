@@ -38,22 +38,25 @@ private struct AddExpenseForm: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                Form {
-                    mainSection
-                    repeatSection
-                }
-                .scrollContentBackground(.hidden)
-
-                saveButton
+            Form {
+                mainSection
+                repeatSection
             }
+            .scrollContentBackground(.hidden)
             .background(Color(.systemGroupedBackground))
-            .navigationTitle("Add expense")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { onDismiss() }
                         .foregroundStyle(.red)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(saveButtonTitle) {
+                        viewModel.save()
+                        onDismiss()
+                    }
+                    .fontWeight(.semibold)
+                    .disabled(!viewModel.canSave)
                 }
             }
             .onAppear {
@@ -92,7 +95,14 @@ private struct AddExpenseForm: View {
                     .multilineTextAlignment(.trailing)
                     .focused($focusedField, equals: .amount)
                     .onChange(of: amountText) { _, newValue in
-                        viewModel.value = parseAmount(newValue)
+                        let sanitized = sanitizeAmountInput(newValue)
+                        if sanitized != newValue {
+                            amountText = sanitized
+                        }
+                        let parsed = parseAmount(sanitized)
+                        if parsed != viewModel.value {
+                            viewModel.value = parsed
+                        }
                     }
             }
 
@@ -124,31 +134,31 @@ private struct AddExpenseForm: View {
         }
     }
 
-    // MARK: Primary action
-
-    private var saveButton: some View {
-        VStack(spacing: 0) {
-            Divider()
-
-            Button {
-                viewModel.save()
-                onDismiss()
-            } label: {
-                Text(buttonTitle)
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 16)
-            }
-            .buttonStyle(.borderedProminent)
-            .disabled(!viewModel.canSave)
-            .padding(.horizontal, 20)
-            .padding(.vertical, 16)
-            .background(Color(.systemGroupedBackground))
-        }
+    private var saveButtonTitle: String {
+        viewModel.isRepeating ? "Add repeating" : "Add expense"
     }
 
-    private var buttonTitle: String {
-        viewModel.isRepeating ? "Add repeating expense" : "Add expense"
+    /// Keeps only digits, at most one comma/dot, and at most 2 digits after it.
+    private func sanitizeAmountInput(_ input: String) -> String {
+        var seenDecimal = false
+        var digitsAfterDecimal = 0
+        let maxDecimals = 2
+
+        return input.filter { char in
+            if char.isNumber {
+                if seenDecimal {
+                    guard digitsAfterDecimal < maxDecimals else { return false }
+                    digitsAfterDecimal += 1
+                }
+                return true
+            }
+            if char == "," || char == "." {
+                if seenDecimal { return false }
+                seenDecimal = true
+                return true
+            }
+            return false
+        }
     }
 
     /// Parses user input to a number; accepts both "12,50" and "12.50".
