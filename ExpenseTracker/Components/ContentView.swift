@@ -6,19 +6,32 @@ struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Expense.date) private var expenses: [Expense]
     @State private var viewModel: ExpenseTrackerViewModel?
+    @State private var hasFinishedLoading = false
+
+    private let welcomeDelaySeconds: Double = 0.5
 
     var body: some View {
         Group {
-            if let viewModel {
+            if hasFinishedLoading, let viewModel {
                 contentView(viewModel: viewModel)
+            } else {
+                WelcomeView()
             }
         }
+        .animation(.easeInOut(duration: 0.35), value: hasFinishedLoading)
         .onAppear {
             if viewModel == nil {
                 viewModel = ExpenseTrackerViewModel(modelContext: modelContext)
             }
             viewModel?.expenses = expenses
             viewModel?.checkPendingNotification()
+
+            Task {
+                try? await Task.sleep(nanoseconds: UInt64(welcomeDelaySeconds * 1_000_000_000))
+                await MainActor.run {
+                    hasFinishedLoading = true
+                }
+            }
         }
         .onChange(of: expenses) { _, newExpenses in
             viewModel?.expenses = newExpenses
