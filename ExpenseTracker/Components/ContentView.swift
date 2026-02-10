@@ -92,17 +92,11 @@ private struct ChartTabView: View {
         }
         .scrollIndicators(.hidden)
         .navigationTitle("Charts")
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
         .background(Color(.systemGroupedBackground))
     }
 
     private var yearFilterSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Time range")
-                .font(.subheadline)
-                .fontWeight(.medium)
-                .foregroundStyle(.secondary)
-
             YearFilterChip(
                 availableYears: viewModel.availableYears,
                 selectedYear: Binding(
@@ -110,7 +104,6 @@ private struct ChartTabView: View {
                     set: { viewModel.selectedYear = $0 }
                 )
             )
-        }
     }
 
     private var emptyState: some View {
