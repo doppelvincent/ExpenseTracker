@@ -2,39 +2,28 @@ import SwiftUI
 import UserNotifications
 
 struct ExpenseList: View {
-    @Environment(\.modelContext) private var modelContext
-    let expenses: [Expense]
-    
-    @State private var isShowingItemSheet = false
-    @State private var expenseToEdit: Expense?
-    @State private var showAlertBeforeDeleting: Bool = false
-    @State private var expenseToDelete: Expense? // Track the expense to delete
-    
-    @Binding var isNotificationSet: Bool
-    @Binding var showAlertDatePicker: Bool
-    
+    @Bindable var viewModel: ExpenseTrackerViewModel
+
     var body: some View {
         List {
-            
-            ForEach(groupExpensesByMonth(expenses: expenses), id: \.key) { month, expensesInMonth in
+            ForEach(viewModel.groupExpensesByMonth(viewModel.filteredExpenses), id: \.key) { month, expensesInMonth in
                 Section(header: HStack {
                     Text(month)
                     Spacer()
-                    Text("Total: \(getTotalExpensesFormatted(expenses: expensesInMonth))")
+                    Text("Total: \(viewModel.totalFormatted(for: expensesInMonth))")
                 }) {
                     ForEach(expensesInMonth) { expense in
                         ExpenseCell(expense: expense)
                             .swipeActions {
-                                Button {
-                                    expenseToDelete = expense
-                                    showAlertBeforeDeleting = true
+                                Button(role: .destructive) {
+                                    viewModel.expenseToDelete = expense
+                                    viewModel.showAlertBeforeDeleting = true
                                 } label: {
                                     Label("Delete", systemImage: "trash")
                                 }
-                                .tint(.red)
                             }
                             .onTapGesture {
-                                expenseToEdit = expense
+                                viewModel.expenseToEdit = expense
                             }
                     }
                 }
@@ -42,39 +31,40 @@ struct ExpenseList: View {
         }
         .navigationTitle("Expenses")
         .navigationBarTitleDisplayMode(.large)
-        .sheet(isPresented: $isShowingItemSheet, content: {
+        .sheet(isPresented: Binding(
+            get: { viewModel.isShowingItemSheet },
+            set: { viewModel.isShowingItemSheet = $0 }
+        )) {
             AddExpenseSheet()
-        })
-        .sheet(item: $expenseToEdit) { expense in
+        }
+        .sheet(item: Binding(
+            get: { viewModel.expenseToEdit },
+            set: { viewModel.expenseToEdit = $0 }
+        )) { expense in
             UpdateExpenseSheet(expense: expense)
                 .presentationDetents([.fraction(0.5)])
         }
         .toolbar {
-            if !expenses.isEmpty {
+            if !viewModel.filteredExpenses.isEmpty {
                 Button {
-                    isShowingItemSheet = true
+                    viewModel.isShowingItemSheet = true
                 } label: {
                     Image(systemName: "plus")
                 }
             }
         }
         .toolbar {
-            if !isNotificationSet {
+            if !viewModel.isNotificationSet {
                 Button {
                     withAnimation(.easeInOut(duration: 0.3)) {
-                        showAlertDatePicker.toggle()
+                        viewModel.showAlertDatePicker.toggle()
                     }
                 } label: {
                     Image(systemName: "bell")
                 }
             } else {
                 Button {
-                    UNUserNotificationCenter
-                        .current()
-                        .removePendingNotificationRequests(
-                            withIdentifiers: ["expenseReminder"]
-                        )
-                    isNotificationSet = false
+                    viewModel.removeReminder()
                 } label: {
                     Image(systemName: "bell.slash")
                 }
@@ -82,72 +72,44 @@ struct ExpenseList: View {
             }
         }
         .overlay {
-            if expenses.isEmpty {
-                ContentUnavailableView(label: {
-                    Label("No Expenses", systemImage: "list.bullet.clipboard")
-                }, description: {
-                    Text("Start adding expenses to your list")
-                    Text("\"A budget is telling your money where to go instead of wondering where it went.\" - anonymous")
-                        .font(.caption)
-                        .italic()
-                }, actions: {
-                    Button(action: { isShowingItemSheet = true }) {
-                        Text("Add Expense")
+            if viewModel.filteredExpenses.isEmpty {
+                ContentUnavailableView(
+                    label: {
+                        Label("No Expenses", systemImage: "list.bullet.clipboard")
+                    },
+                    description: {
+                        Text("Start adding expenses to your list")
+                        Text("\"A budget is telling your money where to go instead of wondering where it went.\" - anonymous")
+                            .font(.caption)
+                            .italic()
+                    },
+                    actions: {
+                        Button("Add Expense") {
+                            viewModel.isShowingItemSheet = true
+                        }
                     }
-                })
+                )
                 .offset(y: -60)
             }
         }
-        .alert(
-            "Delete expense",
-            isPresented: $showAlertBeforeDeleting
-        ) {
+        .alert("Delete expense", isPresented: Binding(
+            get: { viewModel.showAlertBeforeDeleting },
+            set: { viewModel.showAlertBeforeDeleting = $0 }
+        )) {
             Button("Delete", role: .destructive) {
-                if let expense = expenseToDelete {
-                    deleteItem(expense: expense)
+                if let expense = viewModel.expenseToDelete {
+                    withAnimation {
+                        viewModel.deleteExpense(expense)
+                    }
                 }
             }
             Button("Cancel", role: .cancel) {
-                expenseToDelete = nil
+                viewModel.expenseToDelete = nil
             }
         } message: {
-            if let expense = expenseToDelete {
+            if let expense = viewModel.expenseToDelete {
                 Text("Are you sure you want to delete the expense \"\(expense.name)\" for \(expense.value, specifier: "%.2f") EUR?")
             }
         }
-    }
-    
-    private func deleteItem(expense: Expense) {
-        withAnimation {
-            if let index = expenses.firstIndex(of: expense) {
-                modelContext.delete(expenses[index])
-            }
-        }
-    }
-    
-    private func groupExpensesByMonth(expenses: [Expense]) -> [(key: String, value: [Expense])] {
-        let dateFormatter = DateFormatter()
-        dateFormatter.dateFormat = "MMMM yyyy"
-        
-        let grouped = Dictionary(grouping: expenses) { expense -> Date in
-            let components = Calendar.current.dateComponents([.year, .month], from: expense.date)
-            return Calendar.current.date(from: components)!
-        }
-        
-        let sortedGrouped = grouped.sorted { $0.key < $1.key }
-        
-        return sortedGrouped.map { (date, expenses) in
-            (key: dateFormatter.string(from: date), value: expenses)
-        }
-    }
-    
-    private func getTotalExpensesFormatted(expenses: [Expense]) -> String {
-        let total = expenses.reduce(0) { $0 + $1.value }
-        
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .currency
-        formatter.currencyCode = "EUR"
-        
-        return formatter.string(from: NSNumber(value: total)) ?? "€0.00"
     }
 }

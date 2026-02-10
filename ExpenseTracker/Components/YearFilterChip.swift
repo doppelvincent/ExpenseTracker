@@ -2,21 +2,19 @@
 //  YearFilterChip.swift
 //  ExpenseTracker
 //
-//  Created by vincent vincent  on 14.07.24.
-//
 
 import SwiftUI
 
 struct YearFilterChip: View {
-    let expenses: [Expense]
+    let availableYears: [Int]
     @Binding var selectedYear: Int?
-    
+
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 10) {
-                Button(action: {
+                Button {
                     selectedYear = nil
-                }) {
+                } label: {
                     Text("All")
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
@@ -24,12 +22,12 @@ struct YearFilterChip: View {
                         .foregroundStyle(selectedYear == nil ? .white : .primary)
                         .cornerRadius(15)
                 }
-                
-                ForEach(getUniqueYears(expenses: expenses), id: \.self) { year in
-                    Button(action: {
+
+                ForEach(availableYears, id: \.self) { year in
+                    Button {
                         selectedYear = year
-                    }) {
-                        Text("\(String(year))")
+                    } label: {
+                        Text(String(year))
                             .padding(.horizontal, 10)
                             .padding(.vertical, 5)
                             .background(selectedYear == year ? Color.blue : Color.gray.opacity(0.3))
@@ -40,11 +38,5 @@ struct YearFilterChip: View {
             }
             .padding(.horizontal)
         }
-    }
-    
-    
-    private func getUniqueYears(expenses: [Expense]) -> [Int] {
-        let years = expenses.map { Calendar.current.component(.year, from: $0.date) }
-        return Array(Set(years)).sorted()
     }
 }
