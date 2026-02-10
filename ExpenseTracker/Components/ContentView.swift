@@ -26,36 +26,38 @@ struct ContentView: View {
     }
 
     private func contentView(viewModel: ExpenseTrackerViewModel) -> some View {
-        NavigationStack {
-            ZStack {
-                TabView {
+        ZStack {
+            TabView {
+                NavigationStack {
                     ExpenseList(viewModel: viewModel)
-                        .tabItem {
-                            Label("List", systemImage: "list.bullet")
-                        }
+                }
+                .tabItem {
+                    Label("List", systemImage: "list.bullet")
+                }
 
+                NavigationStack {
                     ChartTabView(viewModel: viewModel)
-                        .tabItem {
-                            Label("Charts", systemImage: "chart.bar")
-                        }
                 }
+                .tabItem {
+                    Label("Charts", systemImage: "chart.bar")
+                }
+            }
 
-                if viewModel.showAlertDatePicker {
-                    AddAlertSheet(
-                        selectedAlertTime: Binding(
-                            get: { viewModel.selectedAlertTime },
-                            set: { viewModel.selectedAlertTime = $0 }
-                        ),
-                        isNotificationSet: Binding(
-                            get: { viewModel.isNotificationSet },
-                            set: { viewModel.isNotificationSet = $0 }
-                        ),
-                        showAlertDatePicker: Binding(
-                            get: { viewModel.showAlertDatePicker },
-                            set: { viewModel.showAlertDatePicker = $0 }
-                        )
+            if viewModel.showAlertDatePicker {
+                AddAlertSheet(
+                    selectedAlertTime: Binding(
+                        get: { viewModel.selectedAlertTime },
+                        set: { viewModel.selectedAlertTime = $0 }
+                    ),
+                    isNotificationSet: Binding(
+                        get: { viewModel.isNotificationSet },
+                        set: { viewModel.isNotificationSet = $0 }
+                    ),
+                    showAlertDatePicker: Binding(
+                        get: { viewModel.showAlertDatePicker },
+                        set: { viewModel.showAlertDatePicker = $0 }
                     )
-                }
+                )
             }
         }
     }
@@ -66,109 +68,231 @@ struct ContentView: View {
 private struct ChartTabView: View {
     @Bindable var viewModel: ExpenseTrackerViewModel
 
+    private let chartCardCornerRadius: CGFloat = 16
+    private let chartMinHeight: CGFloat = 240
+
     var body: some View {
         ScrollView {
-            VStack(spacing: 16) {
+            VStack(spacing: 24) {
                 if !viewModel.expenses.isEmpty {
-                    YearFilterChip(
-                        availableYears: viewModel.availableYears,
-                        selectedYear: Binding(
-                            get: { viewModel.selectedYear },
-                            set: { viewModel.selectedYear = $0 }
-                        )
-                    )
+                    yearFilterSection
 
                     if let selectedYear = viewModel.selectedYear {
-                        chartForYear(viewModel: viewModel, year: selectedYear)
+                        chartCardForYear(viewModel: viewModel, year: selectedYear)
                     } else {
-                        chartAllYears(viewModel: viewModel)
+                        chartCardAllYears(viewModel: viewModel)
                     }
                 } else {
-                    ContentUnavailableView(
-                        label: { Label("No Data", systemImage: "chart.bar") },
-                        description: { Text("Add expenses to see charts") }
-                    )
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 60)
+                    emptyState
                 }
             }
-            .padding()
+            .padding(.horizontal, 20)
+            .padding(.vertical, 16)
+            .padding(.bottom, 32)
         }
+        .scrollIndicators(.hidden)
         .navigationTitle("Charts")
         .navigationBarTitleDisplayMode(.large)
+        .background(Color(.systemGroupedBackground))
+    }
+
+    private var yearFilterSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Time range")
+                .font(.subheadline)
+                .fontWeight(.medium)
+                .foregroundStyle(.secondary)
+
+            YearFilterChip(
+                availableYears: viewModel.availableYears,
+                selectedYear: Binding(
+                    get: { viewModel.selectedYear },
+                    set: { viewModel.selectedYear = $0 }
+                )
+            )
+        }
+    }
+
+    private var emptyState: some View {
+        ContentUnavailableView(
+            label: { Label("No chart data", systemImage: "chart.bar.xaxis") },
+            description: {
+                Text("Add expenses in the List tab to see your spending over time.")
+                    .multilineTextAlignment(.center)
+            }
+        )
+        .frame(maxWidth: .infinity)
+        .padding(.top, 48)
     }
 
     @ViewBuilder
-    private func chartForYear(viewModel: ExpenseTrackerViewModel, year: Int) -> some View {
-        let maxExpense = viewModel.maxTotalExpense(for: year)
+    private func chartCardForYear(viewModel: ExpenseTrackerViewModel, year: Int) -> some View {
         let totalExpenseForYear = viewModel.totalExpense(for: year)
+        let maxExpense = viewModel.maxTotalExpense(for: year)
 
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Total Expense for \(String(year)): \(totalExpenseForYear, specifier: "%.2f") €")
-                .font(.headline)
+        VStack(alignment: .leading, spacing: 0) {
+            summaryHeader(
+                title: "\(year)",
+                subtitle: "Total spending",
+                amount: totalExpenseForYear
+            )
 
             Chart {
                 ForEach(1...12, id: \.self) { month in
                     let totalExpense = viewModel.totalExpense(for: month, in: year)
-                    let opacity = max(0.3, min(totalExpense / maxExpense, 0.7))
+                    let ratio = maxExpense > 0 ? totalExpense / maxExpense : 0
+                    let intensity = max(0.4, min(ratio, 1.0))
 
                     BarMark(
                         x: .value("Month", ExpenseTrackerViewModel.monthLabels[month - 1]),
                         y: .value("Expense", totalExpense)
                     )
-                    .foregroundStyle(Color.blue.opacity(opacity))
+                    .foregroundStyle(
+                        LinearGradient(
+                            colors: [
+                                Color.accentColor.opacity(0.5),
+                                Color.accentColor.opacity(0.85)
+                            ],
+                            startPoint: .bottom,
+                            endPoint: .top
+                        )
+                    )
+                    .opacity(intensity)
                 }
             }
-            .frame(height: 200)
+            .frame(minHeight: chartMinHeight)
+            .chartYAxis {
+                AxisMarks(position: .leading, values: .automatic(desiredCount: 5)) { value in
+                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
+                        .foregroundStyle(Color.primary.opacity(0.12))
+                    AxisValueLabel {
+                        if let amount = value.as(Double.self), amount >= 0 {
+                            Text(formatShortCurrency(amount))
+                                .font(.caption2)
+                        }
+                    }
+                    .foregroundStyle(.secondary)
+                }
+            }
             .chartXAxis {
                 AxisMarks(values: ExpenseTrackerViewModel.monthLabels) { value in
-                    AxisGridLine()
-                    AxisTick()
                     AxisValueLabel {
                         if let month = value.as(String.self) {
                             Text(month)
+                                .font(.caption2)
                         }
                     }
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(.secondary)
                 }
             }
+            .padding(.top, 20)
         }
+        .padding(20)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: chartCardCornerRadius, style: .continuous))
     }
 
     @ViewBuilder
-    private func chartAllYears(viewModel: ExpenseTrackerViewModel) -> some View {
+    private func chartCardAllYears(viewModel: ExpenseTrackerViewModel) -> some View {
         let years = viewModel.availableYears
+        let grandTotal = years.reduce(0.0) { $0 + viewModel.totalExpense(for: $1) }
 
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 0) {
+            summaryHeader(
+                title: "All years",
+                subtitle: "\(years.count) year\(years.count == 1 ? "" : "s")",
+                amount: grandTotal
+            )
+
             Chart {
                 ForEach(years, id: \.self) { year in
                     let totalExpense = viewModel.totalExpense(for: year)
 
                     BarMark(
                         x: .value("Year", String(year)),
-                        y: .value("Total Expense", totalExpense)
+                        y: .value("Total", totalExpense)
                     )
-                    .foregroundStyle(Color.blue.opacity(0.7))
-                    .annotation(position: .top) {
-                        Text("\(totalExpense, specifier: "%.2f") €")
-                            .font(.caption)
+                    .foregroundStyle(
+                        LinearGradient(
+                            colors: [
+                                Color.accentColor.opacity(0.5),
+                                Color.accentColor.opacity(0.9)
+                            ],
+                            startPoint: .bottom,
+                            endPoint: .top
+                        )
+                    )
+                    .annotation(position: .top, spacing: 4) {
+                        Text(formatShortCurrency(totalExpense))
+                            .font(.caption2)
+                            .fontWeight(.medium)
+                            .foregroundStyle(.secondary)
                     }
                 }
             }
-            .frame(height: 200)
+            .frame(minHeight: chartMinHeight)
+            .chartYAxis {
+                AxisMarks(position: .leading, values: .automatic(desiredCount: 5)) { value in
+                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
+                        .foregroundStyle(Color.primary.opacity(0.12))
+                    AxisValueLabel {
+                        if let amount = value.as(Double.self), amount >= 0 {
+                            Text(formatShortCurrency(amount))
+                                .font(.caption2)
+                        }
+                    }
+                    .foregroundStyle(.secondary)
+                }
+            }
             .chartXAxis {
-                AxisMarks(preset: .aligned) { value in
-                    AxisGridLine()
-                    AxisTick()
+                AxisMarks(values: years.map { String($0) }) { value in
                     AxisValueLabel {
                         if let yearString = value.as(String.self) {
                             Text(yearString)
+                                .font(.caption2)
                         }
                     }
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(.secondary)
                 }
             }
+            .padding(.top, 20)
         }
+        .padding(20)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: chartCardCornerRadius, style: .continuous))
+    }
+
+    private func summaryHeader(title: String, subtitle: String, amount: Double) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.title2)
+                .fontWeight(.bold)
+
+            Text(subtitle)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+
+            Text(formatCurrency(amount))
+                .font(.title)
+                .fontWeight(.semibold)
+                .foregroundStyle(Color.accentColor)
+                .padding(.top, 4)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func formatCurrency(_ value: Double) -> String {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .currency
+        formatter.currencyCode = "EUR"
+        formatter.maximumFractionDigits = 2
+        formatter.minimumFractionDigits = 2
+        return formatter.string(from: NSNumber(value: value)) ?? "€0.00"
+    }
+
+    private func formatShortCurrency(_ value: Double) -> String {
+        if value >= 1_000 {
+            return String(format: "%.1fk €", value / 1_000)
+        }
+        return String(format: "%.0f €", value)
     }
 }
 
