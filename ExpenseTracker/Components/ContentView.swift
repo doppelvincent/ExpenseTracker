@@ -4,9 +4,11 @@ import Charts
 
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
     @Query(sort: \Expense.date) private var expenses: [Expense]
     @State private var viewModel: ExpenseTrackerViewModel?
     @State private var hasFinishedLoading = false
+    @State private var showWelcomeOnNextActive = false
 
     private let welcomeDelaySeconds: Double = 0.5
 
@@ -20,21 +22,40 @@ struct ContentView: View {
         }
         .animation(.easeInOut(duration: 0.35), value: hasFinishedLoading)
         .onAppear {
-            if viewModel == nil {
-                viewModel = ExpenseTrackerViewModel(modelContext: modelContext)
-            }
-            viewModel?.expenses = expenses
-            viewModel?.checkPendingNotification()
-
-            Task {
-                try? await Task.sleep(nanoseconds: UInt64(welcomeDelaySeconds * 1_000_000_000))
-                await MainActor.run {
-                    hasFinishedLoading = true
+            runWelcomeFlow()
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            switch newPhase {
+            case .inactive, .background:
+                // Show welcome in app switcher snapshot and when minimized
+                showWelcomeOnNextActive = true
+                hasFinishedLoading = false
+            case .active:
+                if showWelcomeOnNextActive {
+                    showWelcomeOnNextActive = false
+                    runWelcomeFlow()
                 }
+            @unknown default:
+                break
             }
         }
         .onChange(of: expenses) { _, newExpenses in
             viewModel?.expenses = newExpenses
+        }
+    }
+
+    private func runWelcomeFlow() {
+        if viewModel == nil {
+            viewModel = ExpenseTrackerViewModel(modelContext: modelContext)
+        }
+        viewModel?.expenses = expenses
+        viewModel?.checkPendingNotification()
+
+        Task {
+            try? await Task.sleep(nanoseconds: UInt64(welcomeDelaySeconds * 1_000_000_000))
+            await MainActor.run {
+                hasFinishedLoading = true
+            }
         }
     }
 

@@ -35,13 +35,14 @@ struct ExpenseList: View {
             set: { viewModel.isShowingItemSheet = $0 }
         )) {
             AddExpenseSheet()
+                .presentationDetents([.large])
         }
         .sheet(item: Binding(
             get: { viewModel.expenseToEdit },
             set: { viewModel.expenseToEdit = $0 }
         )) { expense in
             UpdateExpenseSheet(expense: expense)
-                .presentationDetents([.fraction(0.5)])
+                .presentationDetents([.large])
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -121,13 +122,9 @@ struct ExpenseList: View {
                 Label("No expenses yet", systemImage: "tray")
             },
             description: {
-                VStack(spacing: 6) {
-                    Text("Tap the + button or the button below to add your first expense.")
-                        .multilineTextAlignment(.center)
-                    Text("Track where your money goes.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
+                Text("Track where your money goes.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
             },
             actions: {
                 Button {
