@@ -59,11 +59,6 @@ private struct AddExpenseForm: View {
                     .disabled(!viewModel.canSave)
                 }
             }
-            .onAppear {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                    focusedField = .name
-                }
-            }
         }
     }
 

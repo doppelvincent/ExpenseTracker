@@ -27,7 +27,6 @@ struct ContentView: View {
         .onChange(of: scenePhase) { _, newPhase in
             switch newPhase {
             case .inactive, .background:
-                // Show welcome in app switcher snapshot and when minimized
                 showWelcomeOnNextActive = true
                 hasFinishedLoading = false
             case .active:
