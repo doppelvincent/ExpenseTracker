@@ -107,12 +107,10 @@ private struct ChartTabView: View {
         ScrollView {
             VStack(spacing: 24) {
                 if !viewModel.expenses.isEmpty {
-                    yearFilterSection
+                    chartCardAllYears(viewModel: viewModel)
 
-                    if let selectedYear = viewModel.selectedYear {
-                        chartCardForYear(viewModel: viewModel, year: selectedYear)
-                    } else {
-                        chartCardAllYears(viewModel: viewModel)
+                    ForEach(viewModel.availableYears, id: \.self) { year in
+                        chartCardForYear(viewModel: viewModel, year: year)
                     }
                 } else {
                     emptyState
@@ -124,7 +122,7 @@ private struct ChartTabView: View {
         }
         .scrollIndicators(.hidden)
         .navigationTitle("Charts")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.automatic)
         .background(Color(.systemGroupedBackground))
     }
 
