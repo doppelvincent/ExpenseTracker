@@ -42,7 +42,8 @@ struct ExpenseList: View {
             set: { viewModel.expenseToEdit = $0 }
         )) { expense in
             UpdateExpenseSheet(expense: expense)
-                .presentationDetents([.large])
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
