@@ -10,6 +10,7 @@ struct ExpenseList: View {
                 Section {
                     ForEach(expensesInMonth) { expense in
                         ExpenseCell(expense: expense)
+                            .contentShape(Rectangle())
                             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                                 Button(role: .destructive) {
                                     viewModel.expenseToDelete = expense
@@ -17,9 +18,11 @@ struct ExpenseList: View {
                                 } label: {
                                     Label("Delete", systemImage: "trash")
                                 }
-                            }
-                            .onTapGesture {
-                                viewModel.expenseToEdit = expense
+                                Button {
+                                    viewModel.expenseToEdit = expense
+                                } label: {
+                                    Label("Edit", systemImage: "pencil")
+                                }
                             }
                     }
                 } header: {
