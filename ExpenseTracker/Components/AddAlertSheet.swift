@@ -82,8 +82,8 @@ struct AddAlertSheet: View {
                         }
                     }
                 }
-            } else if let error {
-                print(error.localizedDescription)
+            } else if error != nil {
+                // Permission denied or error — reminder will not be set; user can retry from settings.
             }
         }
     }
