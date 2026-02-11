@@ -11,18 +11,35 @@ struct ExpenseList: View {
                     ForEach(expensesInMonth) { expense in
                         ExpenseCell(expense: expense)
                             .contentShape(Rectangle())
-                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                            .onTapGesture {
+                                viewModel.expenseToEdit = expense
+                            }
+                            .contextMenu {
+                                Button {
+                                    viewModel.expenseToEdit = expense
+                                } label: {
+                                    Label("Edit", systemImage: "pencil")
+                                }
                                 Button(role: .destructive) {
                                     viewModel.expenseToDelete = expense
                                     viewModel.showAlertBeforeDeleting = true
                                 } label: {
                                     Label("Delete", systemImage: "trash")
                                 }
-                                Button {
+                            }
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button(role: .destructive) {
+                                    viewModel.expenseToDelete = expense
+                                    viewModel.showAlertBeforeDeleting = true
+                                } label: {
+                                    Image(systemName: "trash")
+                                }
+                                Button() {
                                     viewModel.expenseToEdit = expense
                                 } label: {
-                                    Label("Edit", systemImage: "pencil")
+                                    Image(systemName: "pencil")
                                 }
+                                .tint(Color.blue)
                             }
                     }
                 } header: {
