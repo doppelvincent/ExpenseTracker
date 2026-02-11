@@ -35,12 +35,25 @@ private struct AddExpenseForm: View {
     @State private var amountText: String = ""
 
     private enum Field: Hashable { case name, amount }
+    private enum ScrollAnchor { case repeatSection }
 
     var body: some View {
         NavigationStack {
-            Form {
-                mainSection
-                repeatSection
+            ScrollViewReader { proxy in
+                Form {
+                    mainSection
+                    repeatSection
+                        .id(ScrollAnchor.repeatSection)
+                }
+                .onChange(of: viewModel.isRepeating) { _, expanded in
+                    if expanded {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                            withAnimation(.easeOut(duration: 0.25)) {
+                                proxy.scrollTo(ScrollAnchor.repeatSection, anchor: .top)
+                            }
+                        }
+                    }
+                }
             }
             .scrollContentBackground(.hidden)
             .background(Color(.systemGroupedBackground))
