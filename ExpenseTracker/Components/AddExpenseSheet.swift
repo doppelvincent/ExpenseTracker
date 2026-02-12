@@ -80,7 +80,7 @@ private struct AddExpenseForm: View {
     private var mainSection: some View {
         Section {
             HStack {
-                TextField("What was it?", text: $viewModel.name)
+                TextField("Where did the money go?", text: $viewModel.name)
                     .focused($focusedField, equals: .name)
                     .submitLabel(.next)
 

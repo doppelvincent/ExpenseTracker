@@ -90,7 +90,7 @@ struct ContentView: View {
                     set: { viewModel.isNotificationSet = $0 }
                 )
             )
-            .presentationDetents([.large])
+            .presentationDetents([.medium])
         }
     }
 }

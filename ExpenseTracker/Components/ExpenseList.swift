@@ -45,7 +45,7 @@ struct ExpenseList: View {
             set: { viewModel.isShowingItemSheet = $0 }
         )) {
             AddExpenseSheet()
-                .presentationDetents([.large])
+                .presentationDetents([.medium, .large])
         }
         .sheet(item: Binding(
             get: { viewModel.expenseToEdit },
