@@ -36,7 +36,7 @@ struct ExpenseListToolbars: ToolbarContent {
             } label: {
                 Label(
                     viewModel.selectedYear.map { String($0) } ?? "All years",
-                    systemImage: "line.3.horizontal.decrease.circle"
+                    systemImage: "line.3.horizontal.decrease"
                 )
                 .labelStyle(.titleAndIcon)
             }
