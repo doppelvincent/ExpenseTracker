@@ -16,11 +16,7 @@ struct ExpenseListToolbars: ToolbarContent {
                 Button {
                     viewModel.selectedYear = nil
                 } label: {
-                    if viewModel.selectedYear == nil {
-                        Label("All years", systemImage: "checkmark")
-                    } else {
-                        Text("All years")
-                    }
+                    Text("All years")
                 }
 
                 if !viewModel.availableYears.isEmpty {
@@ -44,8 +40,7 @@ struct ExpenseListToolbars: ToolbarContent {
                 )
                 .labelStyle(.titleAndIcon)
             }
-            .accessibilityLabel("Filter by year")
-            .accessibilityHint("Select which year to show, or all years")
+            .tint(viewModel.selectedYear == nil ? nil : .accentColor)
         }
 
         ToolbarItem(placement: .topBarTrailing) {
@@ -63,7 +58,7 @@ struct ExpenseListToolbars: ToolbarContent {
                 } label: {
                     Label("Remove reminder", systemImage: "bell.slash")
                 }
-                .foregroundStyle(Color.red)
+                .tint(.red)
             } else {
                 Button {
                     withAnimation(.easeInOut(duration: 0.3)) {
