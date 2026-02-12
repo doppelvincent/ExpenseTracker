@@ -15,17 +15,7 @@ struct ExpenseList: View {
                                 viewModel.expenseToEdit = expense
                             }
                             .contextMenu {
-                                Button {
-                                    viewModel.expenseToEdit = expense
-                                } label: {
-                                    Label("Edit", systemImage: "pencil")
-                                }
-                                Button(role: .destructive) {
-                                    viewModel.expenseToDelete = expense
-                                    viewModel.showAlertBeforeDeleting = true
-                                } label: {
-                                    Label("Delete", systemImage: "trash")
-                                }
+                                ExpenseContextMenu(expense: expense, viewModel: viewModel)
                             }
                             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                                 Button(role: .destructive) {
@@ -66,31 +56,7 @@ struct ExpenseList: View {
                 .presentationDragIndicator(.visible)
         }
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    viewModel.isShowingItemSheet = true
-                } label: {
-                    Label("Add Expense", systemImage: "plus")
-                }
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                if viewModel.isNotificationSet {
-                    Button {
-                        viewModel.removeReminder()
-                    } label: {
-                        Label("Remove reminder", systemImage: "bell.slash")
-                    }
-                    .foregroundStyle(Color.red)
-                } else {
-                    Button {
-                        withAnimation(.easeInOut(duration: 0.3)) {
-                            viewModel.showAlertDatePicker.toggle()
-                        }
-                    } label: {
-                        Label("Set reminder", systemImage: "bell")
-                    }
-                }
-            }
+            ExpenseListToolbars(viewModel: viewModel)
         }
         .overlay {
             if viewModel.filteredExpenses.isEmpty {
