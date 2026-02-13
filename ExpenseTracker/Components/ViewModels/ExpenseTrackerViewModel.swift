@@ -29,30 +29,37 @@ final class ExpenseTrackerViewModel {
 
     var filteredExpenses: [Expense] {
         if let selectedYear {
-            return expenses.filter { Calendar.current.component(.year, from: $0.date) == selectedYear }
+            return expenses.filter {
+                guard let date = $0.date else { return false }
+                return Calendar.current.component(.year, from: date) == selectedYear
+            }
         }
         return expenses
     }
 
     var availableYears: [Int] {
-        let years = expenses.map { Calendar.current.component(.year, from: $0.date) }
+        let years = expenses.compactMap { $0.date.map { Calendar.current.component(.year, from: $0) } }
         return Array(Set(years)).sorted()
     }
 
     func totalExpense(for month: Int, in year: Int?) -> Double {
         expenses
             .filter { expense in
-                let expenseMonth = Calendar.current.component(.month, from: expense.date)
-                let expenseYear = Calendar.current.component(.year, from: expense.date)
+                guard let date = expense.date else { return false }
+                let expenseMonth = Calendar.current.component(.month, from: date)
+                let expenseYear = Calendar.current.component(.year, from: date)
                 return expenseMonth == month && (year == nil || expenseYear == year)
             }
-            .reduce(0) { $0 + $1.value }
+            .reduce(0) { $0 + ($1.value ?? 0) }
     }
 
     func totalExpense(for year: Int) -> Double {
         expenses
-            .filter { Calendar.current.component(.year, from: $0.date) == year }
-            .reduce(0) { $0 + $1.value }
+            .filter {
+                guard let date = $0.date else { return false }
+                return Calendar.current.component(.year, from: date) == year
+            }
+            .reduce(0) { $0 + ($1.value ?? 0) }
     }
 
     func maxTotalExpense(for year: Int) -> Double {
@@ -64,8 +71,9 @@ final class ExpenseTrackerViewModel {
         dateFormatter.dateFormat = "MMMM yyyy"
 
         let grouped = Dictionary(grouping: expenses) { expense -> Date in
-            let components = Calendar.current.dateComponents([.year, .month], from: expense.date)
-            return Calendar.current.date(from: components) ?? expense.date
+            let date = expense.date ?? Date()
+            let components = Calendar.current.dateComponents([.year, .month], from: date)
+            return Calendar.current.date(from: components) ?? date
         }
 
         return grouped.sorted { $0.key < $1.key }.map { (date, expenses) in
@@ -74,7 +82,7 @@ final class ExpenseTrackerViewModel {
     }
 
     func totalFormatted(for expenses: [Expense]) -> String {
-        let total = expenses.reduce(0) { $0 + $1.value }
+        let total = expenses.reduce(0) { $0 + ($1.value ?? 0) }
         let formatter = NumberFormatter()
         formatter.numberStyle = .currency
         formatter.currencyCode = "EUR"

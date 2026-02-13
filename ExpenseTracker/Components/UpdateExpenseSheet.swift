@@ -16,9 +16,18 @@ struct UpdateExpenseSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                TextField("Expense", text: $expense.name)
-                DatePicker("Date", selection: $expense.date, displayedComponents: .date)
-                TextField("Value", value: $expense.value, format: .currency(code: "EUR"))
+                TextField("Expense", text: Binding(
+                    get: { expense.name ?? "" },
+                    set: { expense.name = $0 }
+                ))
+                DatePicker("Date", selection: Binding(
+                    get: { expense.date ?? Date() },
+                    set: { expense.date = $0 }
+                ), displayedComponents: .date)
+                TextField("Value", value: Binding(
+                    get: { expense.value ?? 0 },
+                    set: { expense.value = $0 }
+                ), format: .currency(code: "EUR"))
                     .keyboardType(.decimalPad)
             }
             .navigationTitle("Edit Expense")

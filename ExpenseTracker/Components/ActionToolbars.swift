@@ -9,38 +9,41 @@ import SwiftUI
 
 struct ActionToolbars: ToolbarContent {
     @Bindable var viewModel: ExpenseTrackerViewModel
+    var showFilterToolbar: Bool = true
 
     var body: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
-            Menu {
-                Button {
-                    viewModel.selectedYear = nil
-                } label: {
-                    Text("All years")
-                }
+        if showFilterToolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Menu {
+                    Button {
+                        viewModel.selectedYear = nil
+                    } label: {
+                        Text("All years")
+                    }
 
-                if !viewModel.availableYears.isEmpty {
-                    Divider()
-                    ForEach(viewModel.availableYears, id: \.self) { year in
-                        Button {
-                            viewModel.selectedYear = year
-                        } label: {
-                            if viewModel.selectedYear == year {
-                                Label(String(year), systemImage: "checkmark")
-                            } else {
-                                Text(String(year))
+                    if !viewModel.availableYears.isEmpty {
+                        Divider()
+                        ForEach(viewModel.availableYears, id: \.self) { year in
+                            Button {
+                                viewModel.selectedYear = year
+                            } label: {
+                                if viewModel.selectedYear == year {
+                                    Label(String(year), systemImage: "checkmark")
+                                } else {
+                                    Text(String(year))
+                                }
                             }
                         }
                     }
+                } label: {
+                    Label(
+                        viewModel.selectedYear.map { String($0) } ?? "All years",
+                        systemImage: "line.3.horizontal.decrease"
+                    )
+                    .labelStyle(.titleAndIcon)
                 }
-            } label: {
-                Label(
-                    viewModel.selectedYear.map { String($0) } ?? "All years",
-                    systemImage: "line.3.horizontal.decrease"
-                )
-                .labelStyle(.titleAndIcon)
+                .tint(viewModel.selectedYear == nil ? nil : .accentColor)
             }
-            .tint(viewModel.selectedYear == nil ? nil : .accentColor)
         }
 
         ToolbarItem(placement: .topBarTrailing) {

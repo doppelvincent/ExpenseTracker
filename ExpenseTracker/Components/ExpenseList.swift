@@ -76,7 +76,7 @@ struct ExpenseList: View {
             }
         } message: {
             if let expense = viewModel.expenseToDelete {
-                Text("Are you sure you want to delete \"\(expense.name)\" (\(expense.value, specifier: "%.2f") €)?")
+                Text("Are you sure you want to delete \"\(expense.name ?? "")\" (\(expense.value ?? 0, specifier: "%.2f") €)?")
             }
         }
     }

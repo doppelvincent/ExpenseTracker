@@ -74,7 +74,10 @@ struct ContentView: View {
                 NavigationStack {
                     ChartTabView(viewModel: viewModel)
                         .toolbar {
-                            ActionToolbars(viewModel: viewModel)
+                            ActionToolbars(
+                                viewModel: viewModel,
+                                showFilterToolbar: false
+                            )
                         }
                 }
                 .tabItem {
@@ -122,13 +125,16 @@ private struct ChartTabView: View {
                             chartCardForYear(viewModel: viewModel, year: year)
                         }
                     }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 16)
+                    .padding(.bottom, 32)
                 }
             }
         }
         .navigationTitle("Charts")
         .scrollIndicators(.hidden)
         .navigationBarTitleDisplayMode(.inline)
-        .background(Color(.systemGroupedBackground))
     }
 
     private var yearFilterSection: some View {

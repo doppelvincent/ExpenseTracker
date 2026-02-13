@@ -14,7 +14,11 @@ struct ExpenseTrackerApp: App {
         let schema = Schema([
             Expense.self,
         ])
-        let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
+        let modelConfiguration = ModelConfiguration(
+            schema: schema,
+            isStoredInMemoryOnly: false,
+            cloudKitDatabase: .private("iCloud.expense.com.CloudKitExpense")
+        )
 
         do {
             return try ModelContainer(for: schema, configurations: [modelConfiguration])
