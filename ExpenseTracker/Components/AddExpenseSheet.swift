@@ -42,8 +42,6 @@ private struct AddExpenseForm: View {
             ScrollViewReader { proxy in
                 Form {
                     mainSection
-                    repeatSection
-                        .id(ScrollAnchor.repeatSection)
                 }
                 .onChange(of: viewModel.isRepeating) { _, expanded in
                     if expanded {
@@ -114,31 +112,26 @@ private struct AddExpenseForm: View {
                     }
             }
 
-            DatePicker("Date", selection: $viewModel.date, displayedComponents: .date)
-        } header: {
-            Text("Details")
-        }
-    }
+            Toggle(isOn: $viewModel.isRepeating) {
+                Label("Repeating", systemImage: "repeat")
+            }
 
-    // MARK: Repeat – progressive disclosure
-
-    private var repeatSection: some View {
-        Section {
-            DisclosureGroup(isExpanded: $viewModel.isRepeating) {
-                DatePicker("Start", selection: $viewModel.repeatStartDate, displayedComponents: .date)
-                DatePicker("End", selection: $viewModel.repeatEndDate, in: viewModel.repeatStartDate..., displayedComponents: .date)
+            if viewModel.isRepeating {
                 Picker("Frequency", selection: $viewModel.repetitionFrequency) {
-                    ForEach(RepetitionFrequencyEnum.allCases) { frequency in
+                    ForEach(
+                        RepetitionFrequencyEnum.allCases,
+                        id: \.self
+                    ) { frequency in
                         Text(frequency.rawValue).tag(frequency)
                     }
                 }
-            } label: {
-                HStack {
-                    Image(systemName: "repeat")
-                        .foregroundStyle(.secondary)
-                    Text("Repeat expense")
-                }
+                DatePicker("Start", selection: $viewModel.repeatStartDate, displayedComponents: .date)
+                DatePicker("End", selection: $viewModel.repeatEndDate, in: viewModel.repeatStartDate..., displayedComponents: .date)
+            } else {
+                DatePicker("Date", selection: $viewModel.date, displayedComponents: .date)
             }
+        } header: {
+            Text("Details")
         }
     }
 

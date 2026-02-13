@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-struct ExpenseListToolbars: ToolbarContent {
+struct ActionToolbars: ToolbarContent {
     @Bindable var viewModel: ExpenseTrackerViewModel
 
     var body: some ToolbarContent {

@@ -55,9 +55,6 @@ struct ExpenseList: View {
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
         }
-        .toolbar {
-            ExpenseListToolbars(viewModel: viewModel)
-        }
         .overlay {
             if viewModel.filteredExpenses.isEmpty {
                 emptyState

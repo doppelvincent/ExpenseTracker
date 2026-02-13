@@ -63,6 +63,9 @@ struct ContentView: View {
             TabView {
                 NavigationStack {
                     ExpenseList(viewModel: viewModel)
+                        .toolbar {
+                            ActionToolbars(viewModel: viewModel)
+                        }
                 }
                 .tabItem {
                     Label("List", systemImage: "list.bullet")
@@ -70,6 +73,9 @@ struct ContentView: View {
 
                 NavigationStack {
                     ChartTabView(viewModel: viewModel)
+                        .toolbar {
+                            ActionToolbars(viewModel: viewModel)
+                        }
                 }
                 .tabItem {
                     Label("Charts", systemImage: "chart.bar")
@@ -104,25 +110,24 @@ private struct ChartTabView: View {
     private let chartMinHeight: CGFloat = 240
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 24) {
-                if !viewModel.expenses.isEmpty {
-                    chartCardAllYears(viewModel: viewModel)
+        Group {
+            if viewModel.expenses.isEmpty {
+                emptyState
+            } else {
+                ScrollView {
+                    VStack(spacing: 24) {
+                        chartCardAllYears(viewModel: viewModel)
 
-                    ForEach(viewModel.availableYears, id: \.self) { year in
-                        chartCardForYear(viewModel: viewModel, year: year)
+                        ForEach(viewModel.availableYears, id: \.self) { year in
+                            chartCardForYear(viewModel: viewModel, year: year)
+                        }
                     }
-                } else {
-                    emptyState
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 16)
-            .padding(.bottom, 32)
         }
-        .scrollIndicators(.hidden)
         .navigationTitle("Charts")
-        .navigationBarTitleDisplayMode(.automatic)
+        .scrollIndicators(.hidden)
+        .navigationBarTitleDisplayMode(.inline)
         .background(Color(.systemGroupedBackground))
     }
 
@@ -138,14 +143,24 @@ private struct ChartTabView: View {
 
     private var emptyState: some View {
         ContentUnavailableView(
-            label: { Label("No chart data", systemImage: "chart.bar.xaxis") },
+            label: {
+                Label("No expenses yet", systemImage: "tray")
+            },
             description: {
-                Text("Add expenses in the List tab to see your spending over time.")
-                    .multilineTextAlignment(.center)
+                Text("Track where your money goes.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            },
+            actions: {
+                Button {
+                    viewModel.isShowingItemSheet = true
+                } label: {
+                    Label("Add expense", systemImage: "plus.circle.fill")
+                }
+                .buttonStyle(.borderedProminent)
             }
         )
-        .frame(maxWidth: .infinity)
-        .padding(.top, 48)
+        .offset(y: -40)
     }
 
     @ViewBuilder
