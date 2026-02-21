@@ -10,7 +10,9 @@ import SwiftUI
 struct UpdateExpenseSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
-    
+
+    @State var calenderId: UUID = UUID()
+
     @Bindable var expense: Expense
     
     var body: some View {
@@ -24,6 +26,10 @@ struct UpdateExpenseSheet: View {
                     get: { expense.date ?? Date() },
                     set: { expense.date = $0 }
                 ), displayedComponents: .date)
+                .id(calenderId)
+                .onChange(of: expense.date) { _, _ in
+                    calenderId = UUID()
+                }
                 TextField("Value", value: Binding(
                     get: { expense.value ?? 0 },
                     set: { expense.value = $0 }

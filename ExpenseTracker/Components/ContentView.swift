@@ -121,8 +121,11 @@ private struct ChartTabView: View {
                     VStack(spacing: 24) {
                         chartCardAllYears(viewModel: viewModel)
 
+                        Divider()
+
                         ForEach(viewModel.availableYears, id: \.self) { year in
                             chartCardForYear(viewModel: viewModel, year: year)
+                            Divider()
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
