@@ -129,23 +129,11 @@ private struct AddExpenseForm: View {
                 }
                 DatePicker("Start", selection: $viewModel.repeatStartDate, displayedComponents: .date)
                     .datePickerStyle(.compact)
-                    .id(calendarId)
-                    .onChange(of: viewModel.repeatStartDate) { _, _ in
-                        calendarId = UUID()
-                    }
                 DatePicker("End", selection: $viewModel.repeatEndDate, in: viewModel.repeatStartDate..., displayedComponents: .date)
                     .datePickerStyle(.compact)
-                    .id(calendarId)
-                    .onChange(of: viewModel.repeatEndDate) { _, _ in
-                        calendarId = UUID()
-                    }
             } else {
                 DatePicker("Date", selection: $viewModel.date, displayedComponents: .date)
                     .datePickerStyle(.compact)
-                    .id(calendarId)
-                    .onChange(of: viewModel.date) { _, _ in
-                        calendarId = UUID()
-                    }
             }
         } header: {
             Text("Details")
