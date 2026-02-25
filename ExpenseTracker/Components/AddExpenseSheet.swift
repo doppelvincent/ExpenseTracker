@@ -34,8 +34,6 @@ private struct AddExpenseForm: View {
     @FocusState private var focusedField: Field?
     @State private var amountText: String = ""
 
-    @State var calendarId: UUID = UUID()
-
     private enum Field: Hashable { case name, amount, date }
     private enum ScrollAnchor { case repeatSection }
 
