@@ -43,6 +43,7 @@ private struct AddExpenseForm: View {
                 Form {
                     mainSection
                 }
+                .contentShape(Rectangle())
                 .onChange(of: viewModel.isRepeating) { _, expanded in
                     if expanded {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
@@ -51,6 +52,9 @@ private struct AddExpenseForm: View {
                             }
                         }
                     }
+                }
+                .onTapGesture {
+                    focusedField = nil
                 }
             }
             .scrollContentBackground(.hidden)
