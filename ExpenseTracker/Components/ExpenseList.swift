@@ -69,7 +69,7 @@ struct ExpenseList: View {
                         }
                     }
                 } else {
-                    Button("Select") {
+                    Button("Edit") {
                         withAnimation { editMode = .active }
                     }
                     .disabled(viewModel.filteredExpenses.isEmpty)
