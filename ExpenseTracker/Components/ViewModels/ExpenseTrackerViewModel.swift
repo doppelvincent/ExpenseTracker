@@ -94,6 +94,10 @@ final class ExpenseTrackerViewModel {
         expenseToDelete = nil
     }
 
+    func deleteExpenses(_ expenses: [Expense]) {
+        expenses.forEach { modelContext.delete($0) }
+    }
+
     func checkPendingNotification() {
         UNUserNotificationCenter.current().getPendingNotificationRequests { [weak self] requests in
             guard let self else { return }

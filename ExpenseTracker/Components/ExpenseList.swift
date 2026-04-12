@@ -4,9 +4,14 @@ import UserNotifications
 struct ExpenseList: View {
     @Bindable var viewModel: ExpenseTrackerViewModel
     @State private var sectionExpansion: [String: Bool] = [:]
+    @State private var editMode: EditMode = .inactive
+    @State private var selectedExpenses = Set<Expense.ID>()
+    @State private var showBatchDeleteAlert = false
+
+    private var isSelecting: Bool { editMode == .active }
 
     var body: some View {
-        List {
+        List(selection: $selectedExpenses) {
             ForEach(viewModel.groupExpensesByMonth(viewModel.filteredExpenses), id: \.key) { month, expensesInMonth in
                 Section {
                     if isSectionExpanded(month) {
@@ -14,10 +19,13 @@ struct ExpenseList: View {
                             ExpenseCell(expense: expense)
                                 .contentShape(Rectangle())
                                 .onTapGesture {
+                                    guard !isSelecting else { return }
                                     viewModel.expenseToEdit = expense
                                 }
                                 .contextMenu {
-                                    ExpenseContextMenu(expense: expense, viewModel: viewModel)
+                                    if !isSelecting {
+                                        ExpenseContextMenu(expense: expense, viewModel: viewModel)
+                                    }
                                 }
                                 .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                                     Button(role: .destructive) {
@@ -26,7 +34,7 @@ struct ExpenseList: View {
                                     } label: {
                                         Image(systemName: "trash")
                                     }
-                                    Button() {
+                                    Button {
                                         viewModel.expenseToEdit = expense
                                     } label: {
                                         Image(systemName: "pencil")
@@ -39,6 +47,7 @@ struct ExpenseList: View {
                     sectionHeader(month: month, expensesInMonth: expensesInMonth)
                         .contentShape(Rectangle())
                         .onTapGesture {
+                            guard !isSelecting else { return }
                             withAnimation(.easeInOut(duration: 0.2)) {
                                 sectionExpansion[month] = !isSectionExpanded(month)
                             }
@@ -46,9 +55,32 @@ struct ExpenseList: View {
                 }
             }
         }
+        .environment(\.editMode, $editMode)
         .listStyle(.insetGrouped)
         .navigationTitle("Expenses")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                if isSelecting {
+                    Button("Cancel") {
+                        withAnimation {
+                            editMode = .inactive
+                            selectedExpenses.removeAll()
+                        }
+                    }
+                } else {
+                    Button("Select") {
+                        withAnimation { editMode = .active }
+                    }
+                    .disabled(viewModel.filteredExpenses.isEmpty)
+                }
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if isSelecting {
+                deleteBar
+            }
+        }
         .sheet(isPresented: Binding(
             get: { viewModel.isShowingItemSheet },
             set: { viewModel.isShowingItemSheet = $0 }
@@ -88,7 +120,53 @@ struct ExpenseList: View {
                 Text("Are you sure you want to delete \"\(expense.name ?? "")\" (\(expense.value ?? 0, specifier: "%.2f") €)?")
             }
         }
+        .alert("Delete \(selectedExpenses.count) expense\(selectedExpenses.count == 1 ? "" : "s")?",
+               isPresented: $showBatchDeleteAlert) {
+            Button("Delete", role: .destructive) {
+                let toDelete = viewModel.expenses.filter { selectedExpenses.contains($0.id) }
+                withAnimation {
+                    viewModel.deleteExpenses(toDelete)
+                    selectedExpenses.removeAll()
+                    editMode = .inactive
+                }
+            }
+            Button("Cancel", role: .cancel) { }
+        }
     }
+
+    // MARK: - Delete Bar
+
+    private var deleteBar: some View {
+        VStack(spacing: 0) {
+            Divider()
+            HStack {
+                Button {
+                    let allIDs = Set(viewModel.filteredExpenses.map(\.id))
+                    selectedExpenses = allIDs
+                } label: {
+                    Text("Select All")
+                        .font(.subheadline)
+                }
+                .disabled(selectedExpenses.count == viewModel.filteredExpenses.count)
+
+                Spacer()
+
+                Button(role: .destructive) {
+                    showBatchDeleteAlert = true
+                } label: {
+                    Text(selectedExpenses.isEmpty ? "Delete" : "Delete (\(selectedExpenses.count))")
+                        .font(.subheadline)
+                        .fontWeight(.medium)
+                }
+                .disabled(selectedExpenses.isEmpty)
+            }
+            .padding(.horizontal, 24)
+            .padding(.vertical, 12)
+            .background(.bar)
+        }
+    }
+
+    // MARK: - Section Helpers
 
     private func isSectionExpanded(_ month: String) -> Bool {
         if let explicit = sectionExpansion[month] {
@@ -133,6 +211,8 @@ struct ExpenseList: View {
         .textCase(nil)
         .padding(.vertical, 2)
     }
+
+    // MARK: - Empty State
 
     private var emptyState: some View {
         ContentUnavailableView(
