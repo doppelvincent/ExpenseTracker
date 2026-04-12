@@ -3,37 +3,46 @@ import UserNotifications
 
 struct ExpenseList: View {
     @Bindable var viewModel: ExpenseTrackerViewModel
+    @State private var sectionExpansion: [String: Bool] = [:]
 
     var body: some View {
         List {
             ForEach(viewModel.groupExpensesByMonth(viewModel.filteredExpenses), id: \.key) { month, expensesInMonth in
                 Section {
-                    ForEach(expensesInMonth) { expense in
-                        ExpenseCell(expense: expense)
-                            .contentShape(Rectangle())
-                            .onTapGesture {
-                                viewModel.expenseToEdit = expense
-                            }
-                            .contextMenu {
-                                ExpenseContextMenu(expense: expense, viewModel: viewModel)
-                            }
-                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                Button(role: .destructive) {
-                                    viewModel.expenseToDelete = expense
-                                    viewModel.showAlertBeforeDeleting = true
-                                } label: {
-                                    Image(systemName: "trash")
-                                }
-                                Button() {
+                    if isSectionExpanded(month) {
+                        ForEach(expensesInMonth) { expense in
+                            ExpenseCell(expense: expense)
+                                .contentShape(Rectangle())
+                                .onTapGesture {
                                     viewModel.expenseToEdit = expense
-                                } label: {
-                                    Image(systemName: "pencil")
                                 }
-                                .tint(Color.blue)
-                            }
+                                .contextMenu {
+                                    ExpenseContextMenu(expense: expense, viewModel: viewModel)
+                                }
+                                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                    Button(role: .destructive) {
+                                        viewModel.expenseToDelete = expense
+                                        viewModel.showAlertBeforeDeleting = true
+                                    } label: {
+                                        Image(systemName: "trash")
+                                    }
+                                    Button() {
+                                        viewModel.expenseToEdit = expense
+                                    } label: {
+                                        Image(systemName: "pencil")
+                                    }
+                                    .tint(Color.blue)
+                                }
+                        }
                     }
                 } header: {
                     sectionHeader(month: month, expensesInMonth: expensesInMonth)
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            withAnimation(.easeInOut(duration: 0.2)) {
+                                sectionExpansion[month] = !isSectionExpanded(month)
+                            }
+                        }
                 }
             }
         }
@@ -81,8 +90,33 @@ struct ExpenseList: View {
         }
     }
 
+    private func isSectionExpanded(_ month: String) -> Bool {
+        if let explicit = sectionExpansion[month] {
+            return explicit
+        }
+        return isCurrentOrFuture(month: month)
+    }
+
+    private func isCurrentOrFuture(month: String) -> Bool {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "MMMM yyyy"
+        guard let date = formatter.date(from: month) else { return true }
+        let calendar = Calendar.current
+        let currentComponents = calendar.dateComponents([.year, .month], from: Date())
+        guard let currentStart = calendar.date(from: currentComponents) else { return true }
+        let sectionComponents = calendar.dateComponents([.year, .month], from: date)
+        guard let sectionStart = calendar.date(from: sectionComponents) else { return true }
+        return sectionStart >= currentStart
+    }
+
     private func sectionHeader(month: String, expensesInMonth: [Expense]) -> some View {
         HStack {
+            Image(systemName: "chevron.right")
+                .font(.caption2)
+                .fontWeight(.semibold)
+                .foregroundStyle(.secondary)
+                .rotationEffect(.degrees(isSectionExpanded(month) ? 90 : 0))
+
             Text(month)
                 .font(.subheadline)
                 .fontWeight(.semibold)
