@@ -12,103 +12,42 @@ struct ExpenseList: View {
     var body: some View {
         List(selection: $selectedExpenses) {
             ForEach(viewModel.groupExpensesByMonth(viewModel.filteredExpenses)) { group in
-                Section {
-                    if isSectionExpanded(group.title) {
-                        ForEach(group.expenses) { expense in
-                            ExpenseCell(expense: expense)
-                                .contentShape(Rectangle())
-                                .onTapGesture {
-                                    guard !isSelecting else { return }
-                                    viewModel.expenseToEdit = expense
-                                }
-                                .contextMenu {
-                                    if !isSelecting {
-                                        ExpenseContextMenu(expense: expense, viewModel: viewModel)
-                                    }
-                                }
-                                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                    Button(role: .destructive) {
-                                        viewModel.expenseToDelete = expense
-                                        viewModel.showAlertBeforeDeleting = true
-                                    } label: {
-                                        Image(systemName: "trash")
-                                    }
-                                    Button {
-                                        viewModel.expenseToEdit = expense
-                                    } label: {
-                                        Image(systemName: "pencil")
-                                    }
-                                    .tint(Color.blue)
-                                }
-                        }
-                    }
-                } header: {
-                    sectionHeader(month: group.title, expensesInMonth: group.expenses)
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            guard !isSelecting else { return }
-                            withAnimation(.easeInOut(duration: 0.2)) {
-                                sectionExpansion[group.title] = !isSectionExpanded(group.title)
-                            }
-                        }
-                }
+                section(for: group)
             }
         }
         .environment(\.editMode, $editMode)
         .listStyle(.insetGrouped)
         .navigationTitle("Expenses")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                if isSelecting {
-                    Button("Cancel") {
-                        withAnimation {
-                            editMode = .inactive
-                            selectedExpenses.removeAll()
-                        }
-                    }
-                } else {
-                    Button("Edit") {
-                        withAnimation { editMode = .active }
-                    }
-                    .disabled(viewModel.filteredExpenses.isEmpty)
-                }
-            }
-        }
+        .toolbar { editToolbar }
         .safeAreaInset(edge: .bottom) {
             if isSelecting {
-                deleteBar
+                SelectionDeleteBar(
+                    selectedCount: selectedExpenses.count,
+                    totalCount: viewModel.filteredExpenses.count,
+                    onSelectAll: { selectedExpenses = Set(viewModel.filteredExpenses.map(\.id)) },
+                    onDelete: { showBatchDeleteAlert = true }
+                )
             }
         }
-        .sheet(isPresented: Binding(
-            get: { viewModel.isShowingItemSheet },
-            set: { viewModel.isShowingItemSheet = $0 }
-        )) {
+        .sheet(isPresented: $viewModel.isShowingItemSheet) {
             AddExpenseSheet()
                 .presentationDetents([.medium, .large])
         }
-        .sheet(item: Binding(
-            get: { viewModel.expenseToEdit },
-            set: { viewModel.expenseToEdit = $0 }
-        )) { expense in
+        .sheet(item: $viewModel.expenseToEdit) { expense in
             UpdateExpenseSheet(expense: expense)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
         }
         .overlay {
             if viewModel.filteredExpenses.isEmpty {
-                emptyState
+                ExpensesEmptyState { viewModel.isShowingItemSheet = true }
             }
         }
-        .alert("Delete expense", isPresented: Binding(
-            get: { viewModel.showAlertBeforeDeleting },
-            set: { viewModel.showAlertBeforeDeleting = $0 }
-        )) {
+        .alert("Delete expense", isPresented: $viewModel.showAlertBeforeDeleting) {
             Button("Delete", role: .destructive) {
                 if let expense = viewModel.expenseToDelete {
-                    withAnimation {
-                        viewModel.deleteExpense(expense)
-                    }
+                    withAnimation { viewModel.deleteExpense(expense) }
                 }
             }
             Button("Cancel", role: .cancel) {
@@ -133,39 +72,82 @@ struct ExpenseList: View {
         }
     }
 
-    // MARK: - Delete Bar
+    // MARK: - Sections
 
-    private var deleteBar: some View {
-        VStack(spacing: 0) {
-            Divider()
-            HStack {
-                Button {
-                    let allIDs = Set(viewModel.filteredExpenses.map(\.id))
-                    selectedExpenses = allIDs
-                } label: {
-                    Text("Select All")
-                        .font(.subheadline)
+    @ViewBuilder
+    private func section(for group: MonthGroup) -> some View {
+        Section {
+            if isSectionExpanded(group.title) {
+                ForEach(group.expenses) { expense in
+                    expenseRow(expense)
                 }
-                .disabled(selectedExpenses.count == viewModel.filteredExpenses.count)
-
-                Spacer()
-
-                Button(role: .destructive) {
-                    showBatchDeleteAlert = true
-                } label: {
-                    Text(selectedExpenses.isEmpty ? "Delete" : "Delete (\(selectedExpenses.count))")
-                        .font(.subheadline)
-                        .fontWeight(.medium)
-                }
-                .disabled(selectedExpenses.isEmpty)
             }
-            .padding(.horizontal, 24)
-            .padding(.vertical, 12)
-            .background(.bar)
+        } header: {
+            MonthSectionHeader(
+                title: group.title,
+                totalText: viewModel.totalFormatted(for: group.expenses),
+                isExpanded: isSectionExpanded(group.title)
+            )
+            .contentShape(Rectangle())
+            .onTapGesture {
+                guard !isSelecting else { return }
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    sectionExpansion[group.title] = !isSectionExpanded(group.title)
+                }
+            }
         }
     }
 
-    // MARK: - Section Helpers
+    private func expenseRow(_ expense: Expense) -> some View {
+        ExpenseCell(expense: expense)
+            .contentShape(Rectangle())
+            .onTapGesture {
+                guard !isSelecting else { return }
+                viewModel.expenseToEdit = expense
+            }
+            .contextMenu {
+                if !isSelecting {
+                    ExpenseContextMenu(expense: expense, viewModel: viewModel)
+                }
+            }
+            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                Button(role: .destructive) {
+                    viewModel.expenseToDelete = expense
+                    viewModel.showAlertBeforeDeleting = true
+                } label: {
+                    Image(systemName: "trash")
+                }
+                Button {
+                    viewModel.expenseToEdit = expense
+                } label: {
+                    Image(systemName: "pencil")
+                }
+                .tint(Color.blue)
+            }
+    }
+
+    // MARK: - Toolbar
+
+    @ToolbarContentBuilder
+    private var editToolbar: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            if isSelecting {
+                Button("Cancel") {
+                    withAnimation {
+                        editMode = .inactive
+                        selectedExpenses.removeAll()
+                    }
+                }
+            } else {
+                Button("Edit") {
+                    withAnimation { editMode = .active }
+                }
+                .disabled(viewModel.filteredExpenses.isEmpty)
+            }
+        }
+    }
+
+    // MARK: - Section Expansion
 
     private func isSectionExpanded(_ month: String) -> Bool {
         if let explicit = sectionExpansion[month] {
@@ -184,54 +166,5 @@ struct ExpenseList: View {
         let sectionComponents = calendar.dateComponents([.year, .month], from: date)
         guard let sectionStart = calendar.date(from: sectionComponents) else { return true }
         return sectionStart >= currentStart
-    }
-
-    private func sectionHeader(month: String, expensesInMonth: [Expense]) -> some View {
-        HStack {
-            Image(systemName: "chevron.right")
-                .font(.caption2)
-                .fontWeight(.semibold)
-                .foregroundStyle(.secondary)
-                .rotationEffect(.degrees(isSectionExpanded(month) ? 90 : 0))
-
-            Text(month)
-                .font(.subheadline)
-                .fontWeight(.semibold)
-                .foregroundStyle(.primary)
-
-            Spacer()
-
-            Text(viewModel.totalFormatted(for: expensesInMonth))
-                .font(.subheadline)
-                .fontWeight(.medium)
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-        }
-        .textCase(nil)
-        .padding(.vertical, 2)
-    }
-
-    // MARK: - Empty State
-
-    private var emptyState: some View {
-        ContentUnavailableView(
-            label: {
-                Label("No expenses yet", systemImage: "tray")
-            },
-            description: {
-                Text("Track where your money goes.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            },
-            actions: {
-                Button {
-                    viewModel.isShowingItemSheet = true
-                } label: {
-                    Label("Add expense", systemImage: "plus.circle.fill")
-                }
-                .buttonStyle(.borderedProminent)
-            }
-        )
-        .offset(y: -40)
     }
 }
