@@ -82,7 +82,7 @@ final class ExpenseFormViewModel {
     }
 
     var title: String {
-        isEditing ? "Edit entry" : "New entry"
+        isEditing ? "Edit transaction" : "New transaction"
     }
 
     var saveButtonTitle: String {
