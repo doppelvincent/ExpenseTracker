@@ -57,7 +57,7 @@ struct ActionToolbars: ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
             if viewModel.isNotificationSet {
                 Button {
-                    viewModel.removeReminder()
+                    Task { await viewModel.removeReminder() }
                 } label: {
                     Label("Remove reminder", systemImage: "bell.slash")
                 }

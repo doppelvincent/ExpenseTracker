@@ -13,7 +13,7 @@ struct ExpenseCell: View {
             dateBadge
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(expense.name ?? "")
+                Text(expense.displayName)
                     .font(.body)
                     .fontWeight(.medium)
                     .foregroundStyle(.primary)
@@ -21,7 +21,7 @@ struct ExpenseCell: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            Text(expense.value ?? 0, format: .currency(code: "EUR"))
+            Text(expense.amount, format: .currency(code: AppConfiguration.currencyCode))
                 .font(.subheadline)
                 .fontWeight(.semibold)
                 .foregroundStyle(.primary)
@@ -36,7 +36,7 @@ struct ExpenseCell: View {
     }
 
     private var dateBadge: some View {
-        Text(expense.date ?? Date(), format: .dateTime.month(.abbreviated).day())
+        Text(expense.day, format: .dateTime.month(.abbreviated).day())
             .font(.caption)
             .fontWeight(.medium)
             .foregroundStyle(.secondary)

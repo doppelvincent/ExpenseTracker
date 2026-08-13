@@ -44,18 +44,28 @@ struct ContentView: View {
     }
 
     private func runWelcomeFlow() {
-        if viewModel == nil {
-            viewModel = ExpenseTrackerViewModel(modelContext: modelContext)
-        }
-        viewModel?.expenses = expenses
-        viewModel?.checkPendingNotification()
+        let viewModel = makeOrReuseViewModel()
+        viewModel.expenses = expenses
 
         Task {
+            await viewModel.refreshReminderState()
             try? await Task.sleep(nanoseconds: UInt64(welcomeDelaySeconds * 1_000_000_000))
             await MainActor.run {
                 hasFinishedLoading = true
             }
         }
+    }
+
+    private func makeOrReuseViewModel() -> ExpenseTrackerViewModel {
+        if let viewModel {
+            return viewModel
+        }
+        let viewModel = ExpenseTrackerViewModel(
+            repository: SwiftDataExpenseRepository(modelContext: modelContext),
+            reminderService: NotificationReminderService()
+        )
+        self.viewModel = viewModel
+        return viewModel
     }
 
     private func contentView(viewModel: ExpenseTrackerViewModel) -> some View {
@@ -89,17 +99,8 @@ struct ContentView: View {
             get: { viewModel.showAlertDatePicker },
             set: { viewModel.showAlertDatePicker = $0 }
         )) {
-            AddAlertSheet(
-                selectedAlertTime: Binding(
-                    get: { viewModel.selectedAlertTime },
-                    set: { viewModel.selectedAlertTime = $0 }
-                ),
-                isNotificationSet: Binding(
-                    get: { viewModel.isNotificationSet },
-                    set: { viewModel.isNotificationSet = $0 }
-                )
-            )
-            .presentationDetents([.medium])
+            AddAlertSheet(viewModel: viewModel)
+                .presentationDetents([.medium])
         }
     }
 }
@@ -111,6 +112,7 @@ private struct ChartTabView: View {
 
     private let chartCardCornerRadius: CGFloat = 16
     private let chartMinHeight: CGFloat = 240
+    private let currencyFormatter = CurrencyFormatter()
 
     var body: some View {
         Group {
@@ -191,7 +193,7 @@ private struct ChartTabView: View {
                     let intensity = max(0.4, min(ratio, 1.0))
 
                     BarMark(
-                        x: .value("Month", ExpenseTrackerViewModel.monthLabels[month - 1]),
+                        x: .value("Month", ExpenseStatistics.monthLabels[month - 1]),
                         y: .value("Expense", totalExpense)
                     )
                     .foregroundStyle(
@@ -214,7 +216,7 @@ private struct ChartTabView: View {
                         .foregroundStyle(Color.primary.opacity(0.12))
                     AxisValueLabel {
                         if let amount = value.as(Double.self), amount >= 0 {
-                            Text(formatShortCurrency(amount))
+                            Text(currencyFormatter.shortString(from:amount))
                                 .font(.caption2)
                         }
                     }
@@ -222,7 +224,7 @@ private struct ChartTabView: View {
                 }
             }
             .chartXAxis {
-                AxisMarks(values: ExpenseTrackerViewModel.monthLabels) { value in
+                AxisMarks(values: ExpenseStatistics.monthLabels) { value in
                     AxisValueLabel {
                         if let month = value.as(String.self) {
                             Text(month)
@@ -269,7 +271,7 @@ private struct ChartTabView: View {
                         )
                     )
                     .annotation(position: .top, spacing: 4) {
-                        Text(formatShortCurrency(totalExpense))
+                        Text(currencyFormatter.shortString(from:totalExpense))
                             .font(.caption2)
                             .fontWeight(.medium)
                             .foregroundStyle(.secondary)
@@ -283,7 +285,7 @@ private struct ChartTabView: View {
                         .foregroundStyle(Color.primary.opacity(0.12))
                     AxisValueLabel {
                         if let amount = value.as(Double.self), amount >= 0 {
-                            Text(formatShortCurrency(amount))
+                            Text(currencyFormatter.shortString(from:amount))
                                 .font(.caption2)
                         }
                     }
@@ -317,29 +319,13 @@ private struct ChartTabView: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
 
-            Text(formatCurrency(amount))
+            Text(currencyFormatter.string(from: amount))
                 .font(.title)
                 .fontWeight(.semibold)
                 .foregroundStyle(Color.accentColor)
                 .padding(.top, 4)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func formatCurrency(_ value: Double) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .currency
-        formatter.currencyCode = "EUR"
-        formatter.maximumFractionDigits = 2
-        formatter.minimumFractionDigits = 2
-        return formatter.string(from: NSNumber(value: value)) ?? "€0.00"
-    }
-
-    private func formatShortCurrency(_ value: Double) -> String {
-        if value >= 1_000 {
-            return String(format: "%.1fk €", value / 1_000)
-        }
-        return String(format: "%.0f €", value)
     }
 }
 

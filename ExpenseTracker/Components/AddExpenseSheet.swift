@@ -19,7 +19,9 @@ struct AddExpenseSheet: View {
         }
         .onAppear {
             if viewModel == nil {
-                viewModel = AddExpenseViewModel(modelContext: modelContext)
+                viewModel = AddExpenseViewModel(
+                    repository: SwiftDataExpenseRepository(modelContext: modelContext)
+                )
             }
         }
     }

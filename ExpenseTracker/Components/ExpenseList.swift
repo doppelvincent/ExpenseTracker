@@ -1,5 +1,4 @@
 import SwiftUI
-import UserNotifications
 
 struct ExpenseList: View {
     @Bindable var viewModel: ExpenseTrackerViewModel
@@ -12,10 +11,10 @@ struct ExpenseList: View {
 
     var body: some View {
         List(selection: $selectedExpenses) {
-            ForEach(viewModel.groupExpensesByMonth(viewModel.filteredExpenses), id: \.key) { month, expensesInMonth in
+            ForEach(viewModel.groupExpensesByMonth(viewModel.filteredExpenses)) { group in
                 Section {
-                    if isSectionExpanded(month) {
-                        ForEach(expensesInMonth) { expense in
+                    if isSectionExpanded(group.title) {
+                        ForEach(group.expenses) { expense in
                             ExpenseCell(expense: expense)
                                 .contentShape(Rectangle())
                                 .onTapGesture {
@@ -44,12 +43,12 @@ struct ExpenseList: View {
                         }
                     }
                 } header: {
-                    sectionHeader(month: month, expensesInMonth: expensesInMonth)
+                    sectionHeader(month: group.title, expensesInMonth: group.expenses)
                         .contentShape(Rectangle())
                         .onTapGesture {
                             guard !isSelecting else { return }
                             withAnimation(.easeInOut(duration: 0.2)) {
-                                sectionExpansion[month] = !isSectionExpanded(month)
+                                sectionExpansion[group.title] = !isSectionExpanded(group.title)
                             }
                         }
                 }
@@ -117,7 +116,7 @@ struct ExpenseList: View {
             }
         } message: {
             if let expense = viewModel.expenseToDelete {
-                Text("Are you sure you want to delete \"\(expense.name ?? "")\" (\(expense.value ?? 0, specifier: "%.2f") €)?")
+                Text("Are you sure you want to delete \"\(expense.displayName)\" (\(expense.amount, specifier: "%.2f") €)?")
             }
         }
         .alert("Delete \(selectedExpenses.count) expense\(selectedExpenses.count == 1 ? "" : "s")?",

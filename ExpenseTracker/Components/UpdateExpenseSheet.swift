@@ -33,7 +33,7 @@ struct UpdateExpenseSheet: View {
                 TextField("Value", value: Binding(
                     get: { expense.value ?? 0 },
                     set: { expense.value = $0 }
-                ), format: .currency(code: "EUR"))
+                ), format: .currency(code: AppConfiguration.currencyCode))
                     .keyboardType(.decimalPad)
             }
             .navigationTitle("Edit Expense")
