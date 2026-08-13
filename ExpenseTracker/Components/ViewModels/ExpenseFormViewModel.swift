@@ -39,13 +39,13 @@ final class ExpenseFormViewModel {
     private let generator: RepeatingExpenseGenerator
     /// Supplies the other occurrences of a series. Injected because the loaded
     /// entries live in `ExpenseTrackerViewModel`, not in the repository.
-    private let siblingsProvider: (Expense) -> [Expense]
+    private let siblingsProvider: @MainActor (Expense) -> [Expense]
 
     init(
         mode: Mode = .create,
         repository: ExpenseRepository,
         generator: RepeatingExpenseGenerator = RepeatingExpenseGenerator(),
-        siblingsProvider: @escaping (Expense) -> [Expense] = { _ in [] }
+        siblingsProvider: @escaping @MainActor (Expense) -> [Expense] = { _ in [] }
     ) {
         self.mode = mode
         self.repository = repository
@@ -96,7 +96,11 @@ final class ExpenseFormViewModel {
     func save(scope: EditScope = .thisEntry) {
         switch mode {
         case .create:
-            isRepeating ? insertSeries() : insertSingle()
+            if isRepeating {
+                insertSeries()
+            } else {
+                insertSingle()
+            }
         case .edit(let expense):
             apply(to: expense)
             guard scope == .allInSeries else { return }

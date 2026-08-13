@@ -69,8 +69,8 @@ struct ExpenseTrackerViewModelTests {
         viewModel.deleteSeries(of: first)
 
         #expect(repository.deleted.count == 2)
-        #expect(repository.deleted.contains { $0 === second })
-        #expect(!repository.deleted.contains { $0 === unrelated })
+        #expect(repository.deleted.contains(where: { $0 === second }))
+        #expect(repository.deleted.contains(where: { $0 === unrelated }) == false)
         #expect(viewModel.expenseToDelete == nil)
     }
 

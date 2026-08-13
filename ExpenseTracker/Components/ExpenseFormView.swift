@@ -14,7 +14,7 @@ struct ExpenseFormView: View {
     let mode: ExpenseFormViewModel.Mode
     /// Supplies the other occurrences of a series, so an edit can be applied to
     /// all of them. Defaults to "no siblings" for previews and standalone use.
-    var siblingsProvider: (Expense) -> [Expense] = { _ in [] }
+    var siblingsProvider: @MainActor (Expense) -> [Expense] = { _ in [] }
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext

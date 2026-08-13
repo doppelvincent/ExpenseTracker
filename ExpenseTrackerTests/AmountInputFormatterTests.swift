@@ -34,4 +34,22 @@ struct AmountInputFormatterTests {
         #expect(AmountInputFormatter.parse("") == 0)
         #expect(AmountInputFormatter.parse("abc") == 0)
     }
+
+    @Test("Existing amounts render as editable comma decimals")
+    func textForValue() {
+        #expect(AmountInputFormatter.text(for: 12.5) == "12,50")
+        #expect(AmountInputFormatter.text(for: 1234.56) == "1234,56")
+    }
+
+    @Test("Zero renders as empty text so the placeholder shows")
+    func textForZero() {
+        #expect(AmountInputFormatter.text(for: 0) == "")
+    }
+
+    @Test("Seeded text round-trips back through parse")
+    func textRoundTrip() {
+        let seeded = AmountInputFormatter.text(for: 12.5)
+        #expect(AmountInputFormatter.sanitize(seeded) == seeded)
+        #expect(AmountInputFormatter.parse(seeded) == 12.5)
+    }
 }

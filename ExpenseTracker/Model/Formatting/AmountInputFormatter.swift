@@ -33,6 +33,15 @@ enum AmountInputFormatter {
         }
     }
 
+    /// The editable text for an existing amount, e.g. `12.5` -> `"12,50"`.
+    /// Zero maps to an empty string so the field shows its placeholder instead
+    /// of a value the user did not type.
+    static func text(for value: Double) -> String {
+        guard value != 0 else { return "" }
+        return String(format: "%.\(maxDecimals)f", value)
+            .replacingOccurrences(of: ".", with: ",")
+    }
+
     /// Parses user input to a number; accepts both "12,50" and "12.50".
     static func parse(_ input: String) -> Double {
         let normalized = input
