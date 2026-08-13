@@ -2,44 +2,50 @@
 //  ExpenseCell.swift
 //  ExpenseTracker
 //
+//  A single row in the entry list: a tinted kind badge, the name over its
+//  date, and the signed amount coloured red (expense) or green (income).
+//
 
 import SwiftUI
 
 struct ExpenseCell: View {
     let expense: Expense
 
+    private let currencyFormatter = CurrencyFormatter()
+
+    private var kind: EntryKind { expense.kind }
+
     var body: some View {
-        HStack(spacing: 14) {
-            dateBadge
+        HStack(spacing: 12) {
+            badge
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(expense.displayName)
                     .font(.body)
-                    .fontWeight(.medium)
                     .foregroundStyle(.primary)
                     .lineLimit(1)
+
+                Text(expense.day, format: .dateTime.day().month(.abbreviated).year())
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            Text(expense.amount, format: .currency(code: AppConfiguration.currencyCode))
+            Text(currencyFormatter.signedString(from: expense.signedAmount))
                 .font(.subheadline)
                 .fontWeight(.semibold)
-                .foregroundStyle(.primary)
+                .foregroundStyle(kind.color)
                 .monospacedDigit()
-
-            Image(systemName: "chevron.right")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.tertiary)
         }
         .padding(.vertical, 4)
         .contentShape(Rectangle())
     }
 
-    private var dateBadge: some View {
-        Text(expense.day, format: .dateTime.month(.abbreviated).day())
-            .font(.caption)
-            .fontWeight(.medium)
-            .foregroundStyle(.secondary)
-            .frame(width: 44, alignment: .leading)
+    private var badge: some View {
+        Image(systemName: kind.systemImage)
+            .font(.footnote.weight(.bold))
+            .foregroundStyle(kind.color)
+            .frame(width: 32, height: 32)
+            .background(kind.color.opacity(0.15), in: Circle())
     }
 }

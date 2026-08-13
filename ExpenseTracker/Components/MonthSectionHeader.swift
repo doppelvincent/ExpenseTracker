@@ -2,8 +2,8 @@
 //  MonthSectionHeader.swift
 //  ExpenseTracker
 //
-//  Header row for a month section in the expense list: a disclosure chevron,
-//  the month title, and the month's total.
+//  Header row for a month section in the entry list: a disclosure chevron,
+//  the month title, and the month's net total coloured by sign.
 //
 
 import SwiftUI
@@ -11,6 +11,8 @@ import SwiftUI
 struct MonthSectionHeader: View {
     let title: String
     let totalText: String
+    /// Whether the month's net total is a surplus; drives the total's colour.
+    let isPositive: Bool
     let isExpanded: Bool
 
     var body: some View {
@@ -30,8 +32,8 @@ struct MonthSectionHeader: View {
 
             Text(totalText)
                 .font(.subheadline)
-                .fontWeight(.medium)
-                .foregroundStyle(.secondary)
+                .fontWeight(.semibold)
+                .foregroundStyle(isPositive ? Color.green : Color.red)
                 .monospacedDigit()
         }
         .textCase(nil)

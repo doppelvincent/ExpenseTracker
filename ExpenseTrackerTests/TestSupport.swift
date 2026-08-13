@@ -22,7 +22,17 @@ enum TestSupport {
         return calendar.date(from: components)!
     }
 
-    static func expense(_ name: String, _ date: Date, _ value: Double) -> Expense {
-        Expense(name: name, date: date, value: value)
+    static func expense(
+        _ name: String,
+        _ date: Date,
+        _ value: Double,
+        isIncome: Bool = false,
+        seriesID: UUID? = nil
+    ) -> Expense {
+        Expense(name: name, date: date, value: value, isIncome: isIncome, seriesID: seriesID)
+    }
+
+    static func income(_ name: String, _ date: Date, _ value: Double) -> Expense {
+        expense(name, date, value, isIncome: true)
     }
 }

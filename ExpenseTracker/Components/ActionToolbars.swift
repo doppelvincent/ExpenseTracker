@@ -50,7 +50,7 @@ struct ActionToolbars: ToolbarContent {
             Button {
                 viewModel.isShowingItemSheet = true
             } label: {
-                Label("Add Expense", systemImage: "plus")
+                Label("New entry", systemImage: "plus")
             }
         }
 

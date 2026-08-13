@@ -30,21 +30,33 @@ struct ExpenseList: View {
                 )
             }
         }
-        .sheet(isPresented: $viewModel.isShowingItemSheet) {
-            AddExpenseSheet()
-                .presentationDetents([.medium, .large])
-        }
-        .sheet(item: $viewModel.expenseToEdit) { expense in
-            UpdateExpenseSheet(expense: expense)
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
-        }
         .overlay {
             if viewModel.filteredExpenses.isEmpty {
                 ExpensesEmptyState { viewModel.isShowingItemSheet = true }
             }
         }
-        .alert("Delete expense", isPresented: $viewModel.showAlertBeforeDeleting) {
+        .confirmationDialog(
+            "This entry repeats.",
+            isPresented: $viewModel.showSeriesDeleteOptions,
+            titleVisibility: .visible
+        ) {
+            Button("Delete this entry", role: .destructive) {
+                if let expense = viewModel.expenseToDelete {
+                    withAnimation { viewModel.deleteExpense(expense) }
+                }
+            }
+            Button("Delete all in series", role: .destructive) {
+                if let expense = viewModel.expenseToDelete {
+                    withAnimation { viewModel.deleteSeries(of: expense) }
+                }
+            }
+            Button("Cancel", role: .cancel) {
+                viewModel.expenseToDelete = nil
+            }
+        } message: {
+            Text("Delete only this entry, or every entry in the series?")
+        }
+        .alert("Delete entry", isPresented: $viewModel.showAlertBeforeDeleting) {
             Button("Delete", role: .destructive) {
                 if let expense = viewModel.expenseToDelete {
                     withAnimation { viewModel.deleteExpense(expense) }
@@ -58,7 +70,7 @@ struct ExpenseList: View {
                 Text("Are you sure you want to delete \"\(expense.displayName)\" (\(expense.amount, specifier: "%.2f") €)?")
             }
         }
-        .alert("Delete \(selectedExpenses.count) expense\(selectedExpenses.count == 1 ? "" : "s")?",
+        .alert("Delete \(selectedExpenses.count) entr\(selectedExpenses.count == 1 ? "y" : "ies")?",
                isPresented: $showBatchDeleteAlert) {
             Button("Delete", role: .destructive) {
                 let toDelete = viewModel.expenses.filter { selectedExpenses.contains($0.id) }
@@ -86,6 +98,7 @@ struct ExpenseList: View {
             MonthSectionHeader(
                 title: group.title,
                 totalText: viewModel.totalFormatted(for: group.expenses),
+                isPositive: viewModel.netTotal(for: group.expenses) >= 0,
                 isExpanded: isSectionExpanded(group.title)
             )
             .contentShape(Rectangle())
@@ -112,8 +125,7 @@ struct ExpenseList: View {
             }
             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                 Button(role: .destructive) {
-                    viewModel.expenseToDelete = expense
-                    viewModel.showAlertBeforeDeleting = true
+                    viewModel.requestDelete(expense)
                 } label: {
                     Image(systemName: "trash")
                 }

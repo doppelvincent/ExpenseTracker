@@ -24,10 +24,10 @@ struct ChartSummaryHeader: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
 
-            Text(currencyFormatter.string(from: amount))
+            Text(currencyFormatter.signedString(from: amount))
                 .font(.title)
                 .fontWeight(.semibold)
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(amount >= 0 ? Color.green : Color.red)
                 .padding(.top, 4)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

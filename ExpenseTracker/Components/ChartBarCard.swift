@@ -2,9 +2,9 @@
 //  ChartBarCard.swift
 //  ExpenseTracker
 //
-//  A reusable card that renders a titled bar chart. Both the "all years" and
-//  the per-year monthly charts are expressed through this one component,
-//  replacing two near-identical chart builders that used to live in ContentView.
+//  A reusable card that renders a titled bar chart of net cash flow. Both the
+//  "all years" and the per-year monthly charts are expressed through this one
+//  component, replacing two near-identical builders that lived in ContentView.
 //
 
 import SwiftUI
@@ -42,7 +42,7 @@ struct ChartBarCard: View {
                     x: .value("Category", datum.label),
                     y: .value("Amount", datum.value)
                 )
-                .foregroundStyle(barGradient)
+                .foregroundStyle(barGradient(for: datum.value))
                 .opacity(datum.intensity)
                 .annotation(position: .top, spacing: 4) {
                     if showsValueAnnotations {
@@ -59,7 +59,7 @@ struct ChartBarCard: View {
                     AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
                         .foregroundStyle(Color.primary.opacity(0.12))
                     AxisValueLabel {
-                        if let amount = value.as(Double.self), amount >= 0 {
+                        if let amount = value.as(Double.self) {
                             Text(currencyFormatter.shortString(from: amount))
                                 .font(.caption2)
                         }
@@ -87,12 +87,12 @@ struct ChartBarCard: View {
         )
     }
 
-    private var barGradient: LinearGradient {
-        LinearGradient(
-            colors: [
-                Color.accentColor.opacity(0.5),
-                Color.accentColor.opacity(topOpacity)
-            ],
+    /// Bars are coloured by sign: a positive net month is green, a negative
+    /// one red.
+    private func barGradient(for value: Double) -> LinearGradient {
+        let color: Color = value >= 0 ? .green : .red
+        return LinearGradient(
+            colors: [color.opacity(0.5), color.opacity(topOpacity)],
             startPoint: .bottom,
             endPoint: .top
         )

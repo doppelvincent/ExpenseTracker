@@ -49,7 +49,7 @@ struct ChartTabView: View {
 
         return ChartBarCard(
             title: "All years",
-            subtitle: "\(years.count) year\(years.count == 1 ? "" : "s")",
+            subtitle: "Net across \(years.count) year\(years.count == 1 ? "" : "s")",
             total: grandTotal,
             data: data,
             topOpacity: 0.9,
@@ -58,10 +58,11 @@ struct ChartTabView: View {
     }
 
     private func yearCard(for year: Int) -> some View {
-        let maxExpense = viewModel.maxTotalExpense(for: year)
+        let peak = viewModel.maxTotalExpense(for: year)
         let data = (1...12).map { month -> ChartBarDatum in
             let value = viewModel.totalExpense(for: month, in: year)
-            let ratio = maxExpense > 0 ? value / maxExpense : 0
+            // Net totals can be negative, so intensity follows the magnitude.
+            let ratio = peak > 0 ? abs(value) / peak : 0
             return ChartBarDatum(
                 label: ExpenseStatistics.monthLabels[month - 1],
                 value: value,
@@ -71,7 +72,7 @@ struct ChartTabView: View {
 
         return ChartBarCard(
             title: "\(year)",
-            subtitle: "Total spending",
+            subtitle: "Net cash flow",
             total: viewModel.totalExpense(for: year),
             data: data
         )

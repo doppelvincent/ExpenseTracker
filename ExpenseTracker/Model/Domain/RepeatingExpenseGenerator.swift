@@ -33,16 +33,19 @@ struct RepeatingExpenseGenerator {
         return results
     }
 
-    /// Builds an `Expense` for every occurrence in the range.
+    /// Builds an `Expense` for every occurrence in the range. All occurrences
+    /// share one `seriesID` so they can later be edited or deleted as a unit.
     func makeExpenses(
         name: String,
         value: Double,
+        isIncome: Bool = false,
         from start: Date,
         to end: Date,
         frequency: RepetitionFrequencyEnum
     ) -> [Expense] {
-        dates(from: start, to: end, frequency: frequency).map {
-            Expense(name: name, date: $0, value: value)
+        let seriesID = UUID()
+        return dates(from: start, to: end, frequency: frequency).map {
+            Expense(name: name, date: $0, value: value, isIncome: isIncome, seriesID: seriesID)
         }
     }
 }

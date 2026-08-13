@@ -37,5 +37,16 @@ struct MainTabView: View {
             AddAlertSheet(viewModel: viewModel)
                 .presentationDetents([.medium])
         }
+        // Presented here rather than on the list so the "+" button works from
+        // the charts tab too.
+        .fullScreenCover(isPresented: $viewModel.isShowingItemSheet) {
+            ExpenseFormView(mode: .create)
+        }
+        .fullScreenCover(item: $viewModel.expenseToEdit) { expense in
+            ExpenseFormView(
+                mode: .edit(expense),
+                siblingsProvider: { viewModel.siblings(of: $0) }
+            )
+        }
     }
 }

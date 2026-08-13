@@ -2,10 +2,12 @@
 //  ExpenseStatistics.swift
 //  ExpenseTracker
 //
-//  Pure, stateless calculations over a collection of expenses: totals,
+//  Pure, stateless calculations over a collection of entries: totals,
 //  month grouping and available years. Extracted from the view model so the
 //  logic can be unit-tested in isolation (a Calendar can be injected to make
 //  results deterministic across time zones).
+//
+//  Totals are *net* cash flow: income counts positive, expenses negative.
 //
 
 import Foundation
@@ -36,7 +38,7 @@ struct ExpenseStatistics {
         }
     }
 
-    /// Total for a given month (1...12), optionally constrained to a year.
+    /// Net total for a given month (1...12), optionally constrained to a year.
     func total(forMonth month: Int, in year: Int?) -> Double {
         expenses
             .filter { expense in
@@ -45,17 +47,18 @@ struct ExpenseStatistics {
                 let expenseYear = calendar.component(.year, from: date)
                 return expenseMonth == month && (year == nil || expenseYear == year)
             }
-            .reduce(0) { $0 + $1.amount }
+            .reduce(0) { $0 + $1.signedAmount }
     }
 
-    /// Total for a given year.
+    /// Net total for a given year.
     func total(forYear year: Int) -> Double {
-        filtered(byYear: year).reduce(0) { $0 + $1.amount }
+        filtered(byYear: year).reduce(0) { $0 + $1.signedAmount }
     }
 
-    /// The largest single-month total within a year (used to scale charts).
+    /// The largest single-month total within a year by magnitude, used to scale
+    /// charts. Net totals can be negative, so the sign is ignored here.
     func maxMonthlyTotal(inYear year: Int) -> Double {
-        (1...12).map { total(forMonth: $0, in: year) }.max() ?? 0
+        (1...12).map { abs(total(forMonth: $0, in: year)) }.max() ?? 0
     }
 
     /// Expenses grouped by calendar month, sorted chronologically.
@@ -80,8 +83,8 @@ struct ExpenseStatistics {
             }
     }
 
-    /// Sum of the amounts in an arbitrary collection of expenses.
+    /// Net cash flow (income minus expenses) of an arbitrary collection.
     static func total(of expenses: [Expense]) -> Double {
-        expenses.reduce(0) { $0 + $1.amount }
+        expenses.reduce(0) { $0 + $1.signedAmount }
     }
 }

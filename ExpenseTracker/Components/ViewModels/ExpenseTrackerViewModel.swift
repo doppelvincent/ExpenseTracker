@@ -16,6 +16,8 @@ final class ExpenseTrackerViewModel {
     var isShowingItemSheet = false
     var expenseToEdit: Expense?
     var showAlertBeforeDeleting = false
+    /// Shown instead of the plain delete alert when the entry is part of a series.
+    var showSeriesDeleteOptions = false
     var expenseToDelete: Expense?
 
     private let repository: ExpenseRepository
@@ -62,8 +64,13 @@ final class ExpenseTrackerViewModel {
         ExpenseStatistics(expenses: expenses).groupedByMonth()
     }
 
+    /// Net cash flow of a collection: income minus expenses.
+    func netTotal(for expenses: [Expense]) -> Double {
+        ExpenseStatistics.total(of: expenses)
+    }
+
     func totalFormatted(for expenses: [Expense]) -> String {
-        currencyFormatter.string(from: ExpenseStatistics.total(of: expenses))
+        currencyFormatter.signedString(from: netTotal(for: expenses))
     }
 
     // MARK: - Mutations
@@ -75,6 +82,39 @@ final class ExpenseTrackerViewModel {
 
     func deleteExpenses(_ expenses: [Expense]) {
         repository.delete(contentsOf: expenses)
+    }
+
+    // MARK: - Series
+
+    /// Every loaded entry that belongs to the same generated series, including
+    /// `expense` itself. Standalone entries have no siblings but themselves.
+    func siblings(of expense: Expense) -> [Expense] {
+        guard let seriesID = expense.seriesID else { return [expense] }
+        return expenses.filter { $0.seriesID == seriesID }
+    }
+
+    /// Propagates the shared fields of `expense` (everything but the date) to
+    /// the rest of its series.
+    func applySeriesEdit(from expense: Expense) {
+        for sibling in siblings(of: expense) where sibling !== expense {
+            sibling.applySeriesFields(from: expense)
+        }
+    }
+
+    func deleteSeries(of expense: Expense) {
+        repository.delete(contentsOf: siblings(of: expense))
+        expenseToDelete = nil
+    }
+
+    /// Routes a delete request to the right confirmation: series entries get a
+    /// scope choice, standalone entries the plain alert.
+    func requestDelete(_ expense: Expense) {
+        expenseToDelete = expense
+        if expense.belongsToSeries {
+            showSeriesDeleteOptions = true
+        } else {
+            showAlertBeforeDeleting = true
+        }
     }
 
     // MARK: - Reminders

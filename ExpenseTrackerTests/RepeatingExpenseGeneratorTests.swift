@@ -83,5 +83,58 @@ struct RepeatingExpenseGeneratorTests {
 
         #expect(expenses.count == 3)
         #expect(expenses.allSatisfy { $0.displayName == "Coffee" && $0.amount == 3.5 })
+        #expect(expenses.allSatisfy { $0.kind == .expense })
+    }
+
+    @Test("All occurrences of one series share a single seriesID")
+    func sharedSeriesID() {
+        let expenses = generator.makeExpenses(
+            name: "Coffee",
+            value: 3.5,
+            from: TestSupport.date(2024, 1, 1),
+            to: TestSupport.date(2024, 1, 5),
+            frequency: .daily
+        )
+
+        let ids = Set(expenses.compactMap(\.seriesID))
+        #expect(expenses.count == 5)
+        #expect(ids.count == 1)
+        #expect(expenses.allSatisfy { $0.belongsToSeries })
+    }
+
+    @Test("Two separately generated series get different seriesIDs")
+    func distinctSeriesIDs() {
+        let first = generator.makeExpenses(
+            name: "Rent",
+            value: 900,
+            from: TestSupport.date(2024, 1, 1),
+            to: TestSupport.date(2024, 3, 1),
+            frequency: .monthly
+        )
+        let second = generator.makeExpenses(
+            name: "Rent",
+            value: 900,
+            from: TestSupport.date(2024, 1, 1),
+            to: TestSupport.date(2024, 3, 1),
+            frequency: .monthly
+        )
+
+        #expect(first.first?.seriesID != second.first?.seriesID)
+    }
+
+    @Test("The kind is carried onto every occurrence")
+    func carriesKind() {
+        let incomes = generator.makeExpenses(
+            name: "Salary",
+            value: 2_000,
+            isIncome: true,
+            from: TestSupport.date(2024, 1, 1),
+            to: TestSupport.date(2024, 4, 1),
+            frequency: .monthly
+        )
+
+        #expect(incomes.count == 4)
+        #expect(incomes.allSatisfy { $0.kind == .income })
+        #expect(incomes.allSatisfy { $0.signedAmount == 2_000 })
     }
 }

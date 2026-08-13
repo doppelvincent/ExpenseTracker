@@ -2,6 +2,8 @@
 //  ExpenseStatisticsTests.swift
 //  ExpenseTrackerTests
 //
+//  Totals are net cash flow: income positive, expenses negative.
+//
 
 import Testing
 import Foundation
@@ -42,7 +44,7 @@ struct ExpenseStatisticsTests {
         #expect(stats.filtered(byYear: nil).count == 2)
     }
 
-    @Test("Monthly total sums matching month and year")
+    @Test("Monthly total is negative when only expenses exist")
     func monthlyTotal() {
         let stats = makeStatistics([
             TestSupport.expense("a", TestSupport.date(2024, 3, 5), 10),
@@ -51,29 +53,51 @@ struct ExpenseStatisticsTests {
             TestSupport.expense("d", TestSupport.date(2023, 3, 1), 100),
         ])
 
-        #expect(stats.total(forMonth: 3, in: 2024) == 25)
-        #expect(stats.total(forMonth: 3, in: nil) == 125)
+        #expect(stats.total(forMonth: 3, in: 2024) == -25)
+        #expect(stats.total(forMonth: 3, in: nil) == -125)
     }
 
-    @Test("Yearly total sums all expenses in the year")
+    @Test("Income offsets expenses within a month")
+    func monthlyTotalWithIncome() {
+        let stats = makeStatistics([
+            TestSupport.income("salary", TestSupport.date(2024, 3, 1), 2_000),
+            TestSupport.expense("rent", TestSupport.date(2024, 3, 2), 800),
+            TestSupport.expense("food", TestSupport.date(2024, 3, 3), 200),
+        ])
+
+        #expect(stats.total(forMonth: 3, in: 2024) == 1_000)
+    }
+
+    @Test("Yearly total nets income against expenses")
     func yearlyTotal() {
         let stats = makeStatistics([
-            TestSupport.expense("a", TestSupport.date(2024, 1, 1), 10),
+            TestSupport.income("salary", TestSupport.date(2024, 1, 1), 100),
             TestSupport.expense("b", TestSupport.date(2024, 12, 1), 40),
             TestSupport.expense("c", TestSupport.date(2023, 1, 1), 999),
         ])
 
-        #expect(stats.total(forYear: 2024) == 50)
+        #expect(stats.total(forYear: 2024) == 60)
     }
 
-    @Test("Max monthly total finds the largest month")
+    @Test("Yearly total can be negative when spending exceeds income")
+    func yearlyTotalNegative() {
+        let stats = makeStatistics([
+            TestSupport.income("salary", TestSupport.date(2024, 1, 1), 50),
+            TestSupport.expense("rent", TestSupport.date(2024, 2, 1), 120),
+        ])
+
+        #expect(stats.total(forYear: 2024) == -70)
+    }
+
+    @Test("Max monthly total compares magnitudes, ignoring sign")
     func maxMonthlyTotal() {
         let stats = makeStatistics([
-            TestSupport.expense("a", TestSupport.date(2024, 1, 1), 10),
+            TestSupport.income("a", TestSupport.date(2024, 1, 1), 10),
             TestSupport.expense("b", TestSupport.date(2024, 2, 1), 30),
             TestSupport.expense("c", TestSupport.date(2024, 2, 2), 30),
         ])
 
+        // February nets -60; January +10.
         #expect(stats.maxMonthlyTotal(inYear: 2024) == 60)
     }
 
@@ -92,13 +116,32 @@ struct ExpenseStatisticsTests {
         #expect(groups.first!.monthStart < groups.last!.monthStart)
     }
 
-    @Test("Static total sums amounts, treating missing values as zero")
+    @Test("Static total nets a collection, treating missing values as zero")
     func staticTotal() {
         let expenses = [
             TestSupport.expense("a", TestSupport.date(2024, 1, 1), 10),
             Expense(name: "b", date: TestSupport.date(2024, 1, 2), value: nil),
         ]
 
-        #expect(ExpenseStatistics.total(of: expenses) == 10)
+        #expect(ExpenseStatistics.total(of: expenses) == -10)
+    }
+
+    @Test("Static total is positive when income dominates")
+    func staticTotalPositive() {
+        let entries = [
+            TestSupport.income("salary", TestSupport.date(2024, 1, 1), 30),
+            TestSupport.expense("lunch", TestSupport.date(2024, 1, 2), 12),
+        ]
+
+        #expect(ExpenseStatistics.total(of: entries) == 18)
+    }
+
+    @Test("Entries written before the income migration count as expenses")
+    func legacyEntriesAreExpenses() {
+        let legacy = Expense(name: "old", date: TestSupport.date(2024, 1, 1), value: 25)
+        legacy.isIncome = nil
+
+        #expect(legacy.kind == .expense)
+        #expect(ExpenseStatistics.total(of: [legacy]) == -25)
     }
 }
