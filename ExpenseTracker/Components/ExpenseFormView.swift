@@ -52,13 +52,10 @@ private struct ExpenseForm: View {
             Form {
                 kindSection
                 detailsSection
-
-                if !viewModel.isEditing {
-                    repeatSection
-                }
             }
             .scrollContentBackground(.hidden)
             .background(Color(.systemGroupedBackground))
+            .scrollDismissesKeyboard(.interactively)
             .navigationTitle(viewModel.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -99,52 +96,25 @@ private struct ExpenseForm: View {
         }
     }
 
+    /// Ordered the way the entry is usually thought of: what it was, whether it
+    /// recurs, when it happened, and only then how much it was.
     private var detailsSection: some View {
-        Section("Details") {
-            HStack {
-                TextField(namePlaceholder, text: $viewModel.name)
-                    .focused($isNameFocused)
-                    .submitLabel(.done)
+        Section {
+            nameField
 
-                if !viewModel.name.isEmpty {
-                    Button {
-                        viewModel.name = ""
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundStyle(.tertiary)
-                    }
-                    .buttonStyle(.plain)
+            if !viewModel.isEditing {
+                repeatToggle
+
+                if viewModel.isRepeating {
+                    frequencyPicker
                 }
             }
+
+            dateRows
 
             Amount(value: $viewModel.value)
-
-            if !viewModel.isRepeating {
-                DateRowLink(title: "Date", date: $viewModel.date)
-            }
-        }
-    }
-
-    private var repeatSection: some View {
-        Section {
-            Toggle(isOn: $viewModel.isRepeating.animation(.easeInOut(duration: 0.2))) {
-                Label("Repeating", systemImage: "repeat")
-            }
-
-            if viewModel.isRepeating {
-                Picker("Frequency", selection: $viewModel.repetitionFrequency) {
-                    ForEach(RepetitionFrequencyEnum.allCases) { frequency in
-                        Text(frequency.rawValue).tag(frequency)
-                    }
-                }
-
-                DateRowLink(title: "Start", date: $viewModel.repeatStartDate)
-                DateRowLink(
-                    title: "End",
-                    date: $viewModel.repeatEndDate,
-                    minimumDate: viewModel.repeatStartDate
-                )
-            }
+        } header: {
+            Text("Details")
         } footer: {
             if viewModel.isRepeating {
                 Text("Every occurrence is created now and stays linked, so you can edit or delete the whole series later.")
@@ -154,6 +124,56 @@ private struct ExpenseForm: View {
             if viewModel.repeatEndDate < newStart {
                 viewModel.repeatEndDate = newStart
             }
+        }
+    }
+
+    // MARK: Rows
+
+    private var nameField: some View {
+        HStack {
+            TextField(namePlaceholder, text: $viewModel.name)
+                .focused($isNameFocused)
+                .submitLabel(.done)
+
+            if !viewModel.name.isEmpty {
+                Button {
+                    viewModel.name = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.tertiary)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private var repeatToggle: some View {
+        Toggle(isOn: $viewModel.isRepeating.animation(.easeInOut(duration: 0.2))) {
+            Label("Repeating", systemImage: "repeat")
+        }
+    }
+
+    private var frequencyPicker: some View {
+        Picker("Frequency", selection: $viewModel.repetitionFrequency) {
+            ForEach(RepetitionFrequencyEnum.allCases) { frequency in
+                Text(frequency.rawValue).tag(frequency)
+            }
+        }
+    }
+
+    /// A repeating entry is bounded by a start and an end; a one-off has a
+    /// single date.
+    @ViewBuilder
+    private var dateRows: some View {
+        if viewModel.isRepeating {
+            DateRowLink(title: "Start", date: $viewModel.repeatStartDate)
+            DateRowLink(
+                title: "End",
+                date: $viewModel.repeatEndDate,
+                minimumDate: viewModel.repeatStartDate
+            )
+        } else {
+            DateRowLink(title: "Date", date: $viewModel.date)
         }
     }
 
