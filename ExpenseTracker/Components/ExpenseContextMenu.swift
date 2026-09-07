@@ -18,8 +18,7 @@ struct ExpenseContextMenu: View {
             Label("Edit", systemImage: "pencil")
         }
         Button(role: .destructive) {
-            viewModel.expenseToDelete = expense
-            viewModel.showAlertBeforeDeleting = true
+            viewModel.requestDelete(expense)
         } label: {
             Label("Delete", systemImage: "trash")
         }

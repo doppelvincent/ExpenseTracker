@@ -4,12 +4,10 @@
 //
 
 import SwiftUI
-import UserNotifications
 
 struct AddAlertSheet: View {
     @Environment(\.dismiss) private var dismiss
-    @Binding var selectedAlertTime: Date
-    @Binding var isNotificationSet: Bool
+    @Bindable var viewModel: ExpenseTrackerViewModel
 
     var body: some View {
         NavigationStack {
@@ -22,7 +20,7 @@ struct AddAlertSheet: View {
 
                 DatePicker(
                     "Time",
-                    selection: $selectedAlertTime,
+                    selection: $viewModel.selectedAlertTime,
                     displayedComponents: .hourAndMinute
                 )
                 .datePickerStyle(.wheel)
@@ -42,8 +40,8 @@ struct AddAlertSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        scheduleNotification(at: selectedAlertTime)
-                        isNotificationSet = true
+                        let time = viewModel.selectedAlertTime
+                        Task { await viewModel.scheduleReminder(at: time) }
                         dismiss()
                     }
                     .fontWeight(.semibold)
@@ -51,47 +49,4 @@ struct AddAlertSheet: View {
             }
         }
     }
-
-    private func scheduleNotification(at time: Date) {
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { success, error in
-            if success {
-                let content = UNMutableNotificationContent()
-                content.title = "Add your expense now"
-                content.body = "before you forget where your money has gone"
-                content.sound = UNNotificationSound.default
-
-                let calendar = Calendar.current
-                var dateComponents = DateComponents()
-                dateComponents.hour = calendar.component(.hour, from: time)
-                dateComponents.minute = calendar.component(.minute, from: time)
-
-                let trigger = UNCalendarNotificationTrigger(
-                    dateMatching: dateComponents,
-                    repeats: true
-                )
-                let request = UNNotificationRequest(
-                    identifier: "expenseReminder",
-                    content: content,
-                    trigger: trigger
-                )
-
-                UNUserNotificationCenter.current().add(request) { addError in
-                    if addError == nil {
-                        DispatchQueue.main.async {
-                            isNotificationSet = true
-                        }
-                    }
-                }
-            } else if error != nil {
-                // Permission denied or error — reminder will not be set; user can retry from settings.
-            }
-        }
-    }
-}
-
-#Preview {
-    AddAlertSheet(
-        selectedAlertTime: .constant(Date()),
-        isNotificationSet: .constant(false)
-    )
 }

@@ -4,8 +4,6 @@
 //
 
 import Foundation
-import SwiftData
-import UserNotifications
 
 @MainActor
 @Observable
@@ -18,117 +16,127 @@ final class ExpenseTrackerViewModel {
     var isShowingItemSheet = false
     var expenseToEdit: Expense?
     var showAlertBeforeDeleting = false
+    /// Shown instead of the plain delete alert when the entry is part of a series.
+    var showSeriesDeleteOptions = false
     var expenseToDelete: Expense?
 
-    private let modelContext: ModelContext
-    static let monthLabels = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    private let repository: ExpenseRepository
+    private let reminderService: ReminderScheduling
+    private let currencyFormatter: CurrencyFormatter
 
-    init(modelContext: ModelContext) {
-        self.modelContext = modelContext
+    init(
+        repository: ExpenseRepository,
+        reminderService: ReminderScheduling,
+        currencyFormatter: CurrencyFormatter = CurrencyFormatter()
+    ) {
+        self.repository = repository
+        self.reminderService = reminderService
+        self.currencyFormatter = currencyFormatter
     }
 
+    private var statistics: ExpenseStatistics {
+        ExpenseStatistics(expenses: expenses)
+    }
+
+    // MARK: - Derived Data
+
     var filteredExpenses: [Expense] {
-        if let selectedYear {
-            return expenses.filter {
-                guard let date = $0.date else { return false }
-                return Calendar.current.component(.year, from: date) == selectedYear
-            }
-        }
-        return expenses
+        statistics.filtered(byYear: selectedYear)
     }
 
     var availableYears: [Int] {
-        let years = expenses.compactMap { $0.date.map { Calendar.current.component(.year, from: $0) } }
-        return Array(Set(years)).sorted()
+        statistics.availableYears
     }
 
     func totalExpense(for month: Int, in year: Int?) -> Double {
-        expenses
-            .filter { expense in
-                guard let date = expense.date else { return false }
-                let expenseMonth = Calendar.current.component(.month, from: date)
-                let expenseYear = Calendar.current.component(.year, from: date)
-                return expenseMonth == month && (year == nil || expenseYear == year)
-            }
-            .reduce(0) { $0 + ($1.value ?? 0) }
+        statistics.total(forMonth: month, in: year)
     }
 
     func totalExpense(for year: Int) -> Double {
-        expenses
-            .filter {
-                guard let date = $0.date else { return false }
-                return Calendar.current.component(.year, from: date) == year
-            }
-            .reduce(0) { $0 + ($1.value ?? 0) }
+        statistics.total(forYear: year)
     }
 
     func maxTotalExpense(for year: Int) -> Double {
-        (1...12).map { totalExpense(for: $0, in: year) }.max() ?? 0
+        statistics.maxMonthlyTotal(inYear: year)
     }
 
-    func groupExpensesByMonth(_ expenses: [Expense]) -> [(key: String, value: [Expense])] {
-        let dateFormatter = DateFormatter()
-        dateFormatter.dateFormat = "MMMM yyyy"
+    func groupExpensesByMonth(_ expenses: [Expense]) -> [MonthGroup] {
+        ExpenseStatistics(expenses: expenses).groupedByMonth()
+    }
 
-        let grouped = Dictionary(grouping: expenses) { expense -> Date in
-            let date = expense.date ?? Date()
-            let components = Calendar.current.dateComponents([.year, .month], from: date)
-            return Calendar.current.date(from: components) ?? date
-        }
-
-        return grouped.sorted { $0.key < $1.key }.map { (date, expenses) in
-            (key: dateFormatter.string(from: date), value: expenses)
-        }
+    /// Net cash flow of a collection: income minus expenses.
+    func netTotal(for expenses: [Expense]) -> Double {
+        ExpenseStatistics.total(of: expenses)
     }
 
     func totalFormatted(for expenses: [Expense]) -> String {
-        let total = expenses.reduce(0) { $0 + ($1.value ?? 0) }
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .currency
-        formatter.currencyCode = "EUR"
-        return formatter.string(from: NSNumber(value: total)) ?? "€0.00"
+        currencyFormatter.signedString(from: netTotal(for: expenses))
     }
 
+    // MARK: - Mutations
+
     func deleteExpense(_ expense: Expense) {
-        modelContext.delete(expense)
+        repository.delete(expense)
         expenseToDelete = nil
     }
 
     func deleteExpenses(_ expenses: [Expense]) {
-        expenses.forEach { modelContext.delete($0) }
+        repository.delete(contentsOf: expenses)
     }
 
-    func checkPendingNotification() {
-        UNUserNotificationCenter.current().getPendingNotificationRequests { [weak self] requests in
-            guard let self else { return }
-            if let request = requests.first(where: { $0.identifier == "expenseReminder" }),
-               let trigger = request.trigger as? UNCalendarNotificationTrigger {
-                let dateComponents = trigger.dateComponents
-                DispatchQueue.main.async {
-                    self.isNotificationSet = true
-                    if let hour = dateComponents.hour, let minute = dateComponents.minute {
-                        let calendar = Calendar.current
-                        if let updatedTime = calendar.date(
-                            bySettingHour: hour,
-                            minute: minute,
-                            second: 0,
-                            of: Date()
-                        ) {
-                            self.selectedAlertTime = updatedTime
-                        }
-                    }
-                }
-            } else {
-                DispatchQueue.main.async {
-                    self.isNotificationSet = false
-                    self.selectedAlertTime = Date()
-                }
-            }
+    // MARK: - Series
+
+    /// Every loaded entry that belongs to the same generated series, including
+    /// `expense` itself. Standalone entries have no siblings but themselves.
+    func siblings(of expense: Expense) -> [Expense] {
+        guard let seriesID = expense.seriesID else { return [expense] }
+        return expenses.filter { $0.seriesID == seriesID }
+    }
+
+    /// Propagates the shared fields of `expense` (everything but the date) to
+    /// the rest of its series.
+    func applySeriesEdit(from expense: Expense) {
+        for sibling in siblings(of: expense) where sibling !== expense {
+            sibling.applySeriesFields(from: expense)
         }
     }
 
-    func removeReminder() {
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["expenseReminder"])
+    func deleteSeries(of expense: Expense) {
+        repository.delete(contentsOf: siblings(of: expense))
+        expenseToDelete = nil
+    }
+
+    /// Routes a delete request to the right confirmation: series entries get a
+    /// scope choice, standalone entries the plain alert.
+    func requestDelete(_ expense: Expense) {
+        expenseToDelete = expense
+        if expense.belongsToSeries {
+            showSeriesDeleteOptions = true
+        } else {
+            showAlertBeforeDeleting = true
+        }
+    }
+
+    // MARK: - Reminders
+
+    /// Syncs `isNotificationSet` / `selectedAlertTime` with the scheduled reminder.
+    func refreshReminderState() async {
+        if let time = await reminderService.pendingReminderTime() {
+            isNotificationSet = true
+            selectedAlertTime = time
+        } else {
+            isNotificationSet = false
+            selectedAlertTime = Date()
+        }
+    }
+
+    func scheduleReminder(at time: Date) async {
+        let scheduled = await reminderService.scheduleReminder(at: time)
+        isNotificationSet = scheduled
+    }
+
+    func removeReminder() async {
+        await reminderService.removeReminder()
         isNotificationSet = false
     }
 }

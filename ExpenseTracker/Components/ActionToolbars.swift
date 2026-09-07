@@ -50,14 +50,14 @@ struct ActionToolbars: ToolbarContent {
             Button {
                 viewModel.isShowingItemSheet = true
             } label: {
-                Label("Add Expense", systemImage: "plus")
+                Label("New entry", systemImage: "plus")
             }
         }
 
         ToolbarItem(placement: .topBarTrailing) {
             if viewModel.isNotificationSet {
                 Button {
-                    viewModel.removeReminder()
+                    Task { await viewModel.removeReminder() }
                 } label: {
                     Label("Remove reminder", systemImage: "bell.slash")
                 }
