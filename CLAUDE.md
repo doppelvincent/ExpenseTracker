@@ -7,6 +7,7 @@ To achieve that goal, build the app:
 - with good UI/UX
 - with self-explaining features
 - following iOS design guidelines — refer to the `mobile-ios-design` skill (`.agents/skills/mobile-ios-design/SKILL.md`) for anything UI/UX-related
+- following iOS networking best practices — refer to the `ios-networking` skill (`.agents/skills/ios-networking/SKILL.md`) for anything involving network requests
 
 ## Architecture
 

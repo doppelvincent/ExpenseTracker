@@ -1,6 +1,12 @@
 {
   "version": 1,
   "skills": {
+    "ios-networking": {
+      "source": "dpearson2699/swift-ios-skills",
+      "sourceType": "github",
+      "skillPath": "skills/ios-networking/SKILL.md",
+      "computedHash": "3494fc2f831e290169edbb80f8a1296c738645f242d2b6cc00fdb062177dd2fd"
+    },
     "mobile-ios-design": {
       "source": "wshobson/agents",
       "sourceType": "github",
