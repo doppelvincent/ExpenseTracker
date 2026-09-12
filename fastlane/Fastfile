@@ -22,4 +22,17 @@ platform :ios do
   lane :test_connection do
     UI.success "App Store Connect API key authenticated successfully"
   end
+
+  desc "Beta deployment"
+  lane :beta do
+    increment_build_number(
+      build_number: latest_testflight_build_number(app_identifier: "vincent.ExpenseTracker") + 1
+    )
+    build_app(
+      scheme: "ExpenseTracker",
+      project: "ExpenseTracker.xcodeproj"
+    )
+    upload_to_testflight
+    UI.success "Successfully deployed to test flight"
+  end
 end
