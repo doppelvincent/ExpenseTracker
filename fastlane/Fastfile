@@ -11,6 +11,13 @@ platform :ios do
     )
   end
 
+  desc "Run tests"
+  lane :tests do
+    run_tests(
+      scheme: "ExpenseTracker"
+    )
+  end
+
   desc "Test App Store Connect API connection"
   lane :test_connection do
     UI.success "App Store Connect API key authenticated successfully"
