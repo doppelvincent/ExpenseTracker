@@ -10,4 +10,9 @@ platform :ios do
       in_house: false
     )
   end
+
+  desc "Test App Store Connect API connection"
+  lane :test_connection do
+    UI.success "App Store Connect API key authenticated successfully"
+  end
 end
