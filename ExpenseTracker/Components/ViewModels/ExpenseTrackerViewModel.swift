@@ -84,6 +84,13 @@ final class ExpenseTrackerViewModel {
         repository.delete(contentsOf: expenses)
     }
 
+    /// Opens the create sheet, replacing any edit that was in progress so two
+    /// covers are never presented at once.
+    func presentNewExpenseSheet() {
+        expenseToEdit = nil
+        isShowingItemSheet = true
+    }
+
     // MARK: - Series
 
     /// Every loaded entry that belongs to the same generated series, including
