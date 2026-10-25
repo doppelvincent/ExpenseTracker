@@ -11,7 +11,9 @@ import Foundation
 import UserNotifications
 
 struct NotificationReminderService: ReminderScheduling {
-    private let identifier = "expenseReminder"
+    static let reminderIdentifier = "expenseReminder"
+
+    private var identifier: String { Self.reminderIdentifier }
     private let center: UNUserNotificationCenter
 
     init(center: UNUserNotificationCenter = .current()) {
