@@ -7,6 +7,7 @@
 
 import SwiftUI
 import SwiftData
+import UserNotifications
 
 @main
 struct ExpenseTrackerApp: App {
@@ -26,9 +27,17 @@ struct ExpenseTrackerApp: App {
         }
     }()
 
+    private let notificationRouter = NotificationRouter()
+
+    init() {
+        // Must be set before launch finishes so a cold-start tap is delivered.
+        UNUserNotificationCenter.current().delegate = notificationRouter
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .environment(notificationRouter)
         }
         .modelContainer(sharedModelContainer)
     }
