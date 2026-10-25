@@ -30,9 +30,16 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
 
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        didReceive response: UNNotificationResponse
-    ) async {
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping @Sendable () -> Void
+    ) {
         let identifier = response.notification.request.identifier
-        await handleNotificationTap(identifier: identifier)
+        // UIKit snapshots the app right after the completion handler runs and
+        // asserts the main thread, so the async variant (background executor)
+        // crashes. Call the handler from the main actor instead.
+        Task { @MainActor in
+            handleNotificationTap(identifier: identifier)
+            completionHandler()
+        }
     }
 }
