@@ -4,6 +4,7 @@ import SwiftData
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(NotificationRouter.self) private var notificationRouter
     @Query(sort: \Expense.date) private var expenses: [Expense]
     @State private var viewModel: ExpenseTrackerViewModel?
     @State private var hasFinishedLoading = false
@@ -40,6 +41,18 @@ struct ContentView: View {
         .onChange(of: expenses) { _, newExpenses in
             viewModel?.expenses = newExpenses
         }
+        // Wait for the tab view to be on screen so the sheet presents cleanly.
+        .onChange(of: hasFinishedLoading) { _, _ in presentSheetForPendingNotification() }
+        .onChange(of: notificationRouter.hasPendingAddExpense) { _, _ in
+            presentSheetForPendingNotification()
+        }
+    }
+
+    private func presentSheetForPendingNotification() {
+        guard hasFinishedLoading, let viewModel, notificationRouter.consumePendingAddExpense() else {
+            return
+        }
+        viewModel.presentNewExpenseSheet()
     }
 
     private func runWelcomeFlow() {
@@ -70,5 +83,6 @@ struct ContentView: View {
 
 #Preview {
     ContentView()
+        .environment(NotificationRouter())
         .modelContainer(for: Expense.self, inMemory: true)
 }
